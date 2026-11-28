@@ -1,0 +1,190 @@
+{% extends "base.html" %}
+{% block title %}My Profile{% endblock %}
+{% block bodyclass %}page-profile{% endblock %}
+{% block content %}
+<style>
+    /* ---------- My Profile: settings-style page (sections divided by hairlines) ---------- */
+    body.page-profile, body.page-profile .main { background: #fff; }
+    body.page-profile .main .dashboard-wrap { max-width: none; padding: 0 0 56px; }
+    body.page-profile .header { align-items: center; margin: 0 0 8px; padding: 14px 32px; background: #fff; border-bottom: 1px solid #E5E7EB; }
+    body.page-profile .header-tagline { color: #6B7280; font-size: 13.5px; }
+    body.page-profile .brand { color: #111; font-size: 26px; }
+    body.page-profile .flash { margin: 12px auto 0; max-width: 800px; }
+
+    .pf { max-width: 800px; margin: 0 auto; padding: 32px 24px 0; color: #111; }
+    .pf-sec { padding: 24px 0; border-top: 1px solid #ECECEF; }
+    .pf-sec.first { padding-top: 0; border-top: 0; }
+    .pf-h { margin: 0 0 4px; font: 600 17px/1.3 var(--font-body); color: #111; }
+    .pf-h.big { font: 700 26px/1.2 var(--font-head); }
+    .pf-p { margin: 0; font-size: 14px; line-height: 1.5; color: #6B7280; }
+
+    /* picture row: photo, text, buttons on the right */
+    .pf-pic { display: flex; align-items: center; gap: 20px; }
+    .pf-photo { flex: 0 0 96px; width: 96px; aspect-ratio: 4 / 5; border-radius: 8px; overflow: hidden; background: #F3E7E9; display: grid; place-items: center; border: 1px solid #EAEAEA; }
+    .pf-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .pf-photo span { font: 700 40px var(--font-head); color: #6B0F1A; opacity: .75; }
+    .pf-pic-text { flex: 1; min-width: 0; }
+    .pf-pic-text .pf-h { font-size: 16px; }
+    .pf-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .pf-actions form { display: flex; align-items: center; margin: 0; padding: 0; }
+    .pf-file { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
+    .pf-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; margin: 0; box-sizing: border-box; min-height: 42px; padding: 9px 16px; border: 1px solid #E5E7EB; border-radius: 8px; background: #fff; color: #111; font: 500 14px/22px var(--font-body); box-shadow: 0 1px 2px rgba(17, 24, 39, .06); cursor: pointer; text-decoration: none; transition: border-color .15s, background .15s; }
+    .pf-btn:hover { border-color: #6B0F1A; color: #6B0F1A; }
+    .pf-file:focus-visible + .pf-btn, .pf-btn:focus-visible, .pf-soft:focus-visible { outline: 2px solid #6B0F1A; outline-offset: 2px; }
+    .pf-soft { margin: 0; box-sizing: border-box; min-height: 42px; padding: 9px 16px; border: 1px solid transparent; border-radius: 8px; background: #F3F4F6; color: #374151; font: 500 14px/22px var(--font-body); cursor: pointer; transition: background .15s, color .15s; }
+    .pf-soft:hover { background: #F9ECEF; color: #6B0F1A; }
+    .pf-btn.danger { color: #BE123C; }
+    .pf-btn.danger:hover { border-color: #BE123C; color: #BE123C; }
+    .pf-note { margin: 14px 0 0; font-size: 12.5px; color: #9CA3AF; }
+
+    /* read-only fields */
+    .pf-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 20px; margin-top: 16px; }
+    .pf-lab { display: block; margin: 0 0 6px; font-size: 12.5px; color: #374151; }
+    .pf-field { display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 0 14px; border: 1px solid #E5E7EB; border-radius: 8px; background: #fff; box-shadow: 0 1px 2px rgba(17, 24, 39, .05); font-size: 14.5px; color: #111; overflow: hidden; }
+    .pf-field svg { flex: none; width: 18px; height: 18px; fill: none; stroke: #6B7280; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .pf-field span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .pf-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+
+    /* sidebar: a thin ring around the avatar shows you are on this page */
+    body.page-profile .profile-btn .profile-avatar { box-shadow: 0 0 0 2px #fff; }
+
+    @media (max-width: 640px) {
+        .pf { padding: 24px 16px 0; }
+        .pf-pic { flex-wrap: wrap; }
+        .pf-pic-text { flex-basis: calc(100% - 116px); }
+        .pf-actions { width: 100%; }
+        .pf-grid { grid-template-columns: 1fr; }
+    }
+</style>
+
+<div class="pf">
+    <section class="pf-sec first">
+        <h1 class="pf-h big">My Profile</h1>
+        <p class="pf-p">Your details and the photo shown beside your name on the student site's Board page.</p>
+    </section>
+
+    {% if reg %}
+    <section class="pf-sec">
+        <div class="pf-pic">
+            <div class="pf-photo">
+                {% if reg.board_photo %}<img src="{{ url_for('uploads', filename=reg.board_photo) }}" alt="Your Board photo">
+                {% else %}<span>{{ (reg.name or session.email or '?')[:1]|upper }}</span>{% endif %}
+            </div>
+            <div class="pf-pic-text">
+                <h2 class="pf-h">Board photo</h2>
+                <p class="pf-p">Clear, front-facing formal photo. 4:5 portrait or square, JPG, PNG or WEBP up to 4 MB.</p>
+            </div>
+            <div class="pf-actions">
+                <form id="pf-form" method="post" action="{{ url_for('profile_photo') }}" enctype="multipart/form-data">
+                    <input type="hidden" name="csrf_token" value="{{ session.csrf }}">
+                    <input class="pf-file" id="pf-file" type="file" name="photo" accept="image/png,image/jpeg,image/webp,image/gif">
+                    <label class="pf-btn" for="pf-file">{{ 'Upload new picture' if reg.board_photo else 'Upload picture' }}</label>
+                </form>
+                {% if reg.board_photo %}
+                <form method="post" action="{{ url_for('profile_photo') }}" onsubmit="return confirm('Remove your Board photo?');">
+                    <input type="hidden" name="csrf_token" value="{{ session.csrf }}">
+                    <input type="hidden" name="action" value="remove">
+                    <button class="pf-soft" type="submit">Delete</button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+        <p class="pf-note">Only you can change your own photo. Changes show on the Board right away.</p>
+    </section>
+
+    <section class="pf-sec">
+        <h2 class="pf-h">Full name</h2>
+        <div class="pf-grid" style="grid-template-columns:1fr">
+            <div>
+                <span class="pf-lab">Name as shown on the Board</span>
+                <div class="pf-field"><span>{{ reg.name or session.name }}</span></div>
+            </div>
+        </div>
+    </section>
+
+    <section class="pf-sec">
+        <h2 class="pf-h">Role &amp; position</h2>
+        <p class="pf-p">Set by the Admin when your account was approved.</p>
+        <div class="pf-grid">
+            <div>
+                <span class="pf-lab">Role</span>
+                <div class="pf-field"><span>{{ ROLE_LABELS.get(session.role, session.role) }}</span></div>
+            </div>
+            <div>
+                <span class="pf-lab">Editorial beat / position</span>
+                <div class="pf-field"><span>{{ reg.position or 'Not set' }}</span></div>
+            </div>
+        </div>
+    </section>
+    {% else %}
+    <section class="pf-sec">
+        <p class="pf-p">Only registered staff members appear on the Board, so there is no photo to set for this account.</p>
+    </section>
+    {% endif %}
+
+    <section class="pf-sec">
+        <h2 class="pf-h">Contact email</h2>
+        <p class="pf-p">The Google account you sign in with.</p>
+        <div class="pf-grid">
+            <div>
+                <span class="pf-lab">Email</span>
+                <div class="pf-field">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 8l9 6 9-6"/></svg>
+                    <span>{{ session.email }}</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="pf-sec">
+        <h2 class="pf-h">Account</h2>
+        <p class="pf-p">Sign out of The Channel Desk on this device.</p>
+        <div class="pf-btns">
+            <a class="pf-btn danger" href="{{ url_for('logout') }}">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
+                Log out
+            </a>
+        </div>
+    </section>
+</div>
+
+<script>
+    // picking a file uploads it straight away. Vercel accepts requests up to about 4.5 MB, so photos up to 4 MB
+    // are allowed; the browser also shrinks them first (max 1600 px, JPEG) so the upload is small and fast.
+    (function () {
+        var input = document.getElementById('pf-file');
+        if (!input) return;
+        var form = document.getElementById('pf-form');
+        var label = form.querySelector('label.pf-btn');
+
+        function shrink(file) {
+            return createImageBitmap(file, { imageOrientation: 'from-image' }).then(function (bmp) {
+                var s = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+                var c = document.createElement('canvas');
+                c.width = Math.round(bmp.width * s); c.height = Math.round(bmp.height * s);
+                var ctx = c.getContext('2d');
+                ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+                ctx.drawImage(bmp, 0, 0, c.width, c.height);
+                return new Promise(function (ok) { c.toBlob(ok, 'image/jpeg', 0.88); });
+            }).catch(function () { return null; });
+        }
+
+        input.addEventListener('change', function () {
+            var f = input.files && input.files[0];
+            if (!f) return;
+            if (f.size > 4 * 1024 * 1024) { alert('That picture is too large. Please choose one up to 4 MB.'); input.value = ''; return; }
+            if (label) label.textContent = 'Uploading…';
+            shrink(f).then(function (blob) {
+                if (!blob) {                                   // could not be read in the browser: send it as it is if small
+                    form.submit(); return;
+                }
+                var fd = new FormData(form);
+                fd.set('photo', blob, 'photo.jpg');
+                fetch(form.action, { method: 'POST', body: fd, credentials: 'same-origin' })
+                    .then(function () { location.reload(); })
+                    .catch(function () { alert('Upload failed. Please try again.'); location.reload(); });
+            });
+        });
+    })();
+</script>
+{% endblock %}

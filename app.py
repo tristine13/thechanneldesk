@@ -351,6 +351,109 @@ def ensure_post_columns():
         print(f"[channeldesk] could not add posts.deck / image_caption: {exc}")
 
 
+_board_col_ready = False
+
+
+def ensure_board_photo_column():
+    """registrations.board_photo = the member's formal picture for the student site's Board page
+    (the file itself lives in image_files, like every other picture)."""
+    global _board_col_ready
+    if _board_col_ready:
+        return
+    try:
+        has = query("SELECT COUNT(*) AS n FROM information_schema.columns WHERE table_schema = DATABASE() "
+                    "AND table_name = 'registrations' AND column_name = 'board_photo'", one=True)
+        if not has["n"]:
+            execute("ALTER TABLE registrations ADD COLUMN board_photo VARCHAR(255) NULL")
+            print("[channeldesk] added registrations.board_photo")
+        _board_col_ready = True
+    except Exception as exc:
+        print(f"[channeldesk] could not add registrations.board_photo: {exc}")
+
+
+def _drop_board_photo(name):
+    if not name:
+        return
+    try:
+        execute("DELETE FROM image_files WHERE name = %s", (name,))
+    except Exception:
+        pass
+    try:
+        os.remove(os.path.join(app.config["UPLOAD_FOLDER"], name))
+    except OSError:
+        pass
+
+
+@app.route("/profile")
+@login_required
+def profile():
+    """My Profile: each member sets the formal picture shown on the student site's Board page."""
+    ensure_board_photo_column()
+    reg = query("SELECT name, position, board_photo FROM registrations WHERE email = %s",
+                (session["email"],), one=True)
+    return render_template("profile.html", reg=reg)
+
+
+@app.route("/profile/photo", methods=["POST"])
+@login_required
+def profile_photo():
+    ensure_board_photo_column()
+    reg = query("SELECT board_photo FROM registrations WHERE email = %s", (session["email"],), one=True)
+    if not reg:
+        flash("Only registered staff members appear on the Board.", "error")
+        return redirect(url_for("profile"))
+    if request.form.get("action") == "remove":
+        execute("UPDATE registrations SET board_photo = NULL WHERE email = %s", (session["email"],))
+        _drop_board_photo(reg["board_photo"])
+        flash("Your Board photo was removed.", "info")
+        return redirect(url_for("profile"))
+    f = request.files.get("photo")
+    if not f or not f.filename:
+        flash("Choose a picture first.", "error")
+        return redirect(url_for("profile"))
+    ext = f.filename.rsplit(".", 1)[-1].lower() if "." in f.filename else ""
+    if ext not in ALLOWED_EXT:
+        flash("Use a PNG, JPG, GIF or WEBP picture.", "error")
+        return redirect(url_for("profile"))
+    data = f.read()
+    if len(data) > 4 * 1024 * 1024:
+        flash("That picture is too large (4 MB maximum).", "error")
+        return redirect(url_for("profile"))
+    # shrink it first: the database refuses very large rows (max_allowed_packet), and a Board card is small anyway
+    try:
+        import io
+        from PIL import Image, ImageOps
+        img = ImageOps.exif_transpose(Image.open(io.BytesIO(data)))
+        if img.mode not in ("RGB", "L"):
+            bg = Image.new("RGB", img.size, "white")
+            bg.paste(img.convert("RGBA"), mask=img.convert("RGBA").split()[-1])
+            img = bg
+        img.thumbnail((900, 900))
+        out = io.BytesIO()
+        img.convert("RGB").save(out, "JPEG", quality=85, optimize=True)
+        data, ext = out.getvalue(), "jpg"
+    except ImportError:                                  # Pillow not installed: only accept small files
+        if len(data) > 700 * 1024:
+            flash("That picture is too large. Please use one under 700 KB (or ask for Pillow to be installed).", "error")
+            return redirect(url_for("profile"))
+    except Exception:
+        flash("That file could not be read as a picture.", "error")
+        return redirect(url_for("profile"))
+    ensure_image_table()
+    name = f"board_{uuid.uuid4().hex}.{ext}"
+    try:
+        execute("INSERT INTO image_files (name, mime, data) VALUES (%s, %s, %s)",
+                (name, mimetypes.guess_type(name)[0] or "application/octet-stream", data))
+    except Exception as exc:
+        print(f"[channeldesk] board photo not saved: {exc}")
+        flash("The picture could not be saved. Please try a smaller one.", "error")
+        return redirect(url_for("profile"))
+    execute("UPDATE registrations SET board_photo = %s WHERE email = %s", (name, session["email"]))
+    _drop_board_photo(reg["board_photo"])               # the new picture replaces the old one
+    flash("Your Board photo was updated.", "info")
+    return redirect(url_for("profile"))
+
+
 _types_ready = False
 
 
