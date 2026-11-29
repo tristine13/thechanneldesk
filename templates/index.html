@@ -1,23 +1,321 @@
 {% extends "base.html" %}
-{% block bodyclass %}landing{% endblock %}
+{% block title %}The Channel Desk: Staff Workspace{% endblock %}
+{% block bodyclass %}lx{% endblock %}
 {% block shell %}
-<div class="overlay">
-    <div class="center">
-        <h1 class="logo">The Channel Desk.</h1>
-        <p class="tagline">By Truth,<br>We Shape Lives.</p>
-        {% with msgs = get_flashed_messages(with_categories=true) %}
-        {% for cat, msg in msgs %}<div class="flash {{ cat }}">{{ msg }}</div>{% endfor %}
-        {% endwith %}
-        <div class="buttons">
-            <a href="{{ url_for('login') }}" class="pill pill-dark">Sign In with Google</a>
-            <a href="{{ url_for('register') }}" class="pill pill-light">Register</a>
+<style>
+    /* ---------- Staff landing page ---------- */
+    html:has(body.lx) { scroll-behavior: smooth; }
+    body.lx { --lx-maroon: #6B0F1A; --lx-deep: #3B0A12; --lx-ink: #1C1917; --lx-muted: #6B6560; --lx-gold: #F2C14E; --lx-ivory: #FBF8F3; --lx-line: #F0E2E4;
+        background: var(--lx-ivory); color: var(--lx-ink); font-family: var(--font-body); overflow-x: hidden; }
+    body.lx * { box-sizing: border-box; }
+    body.lx a { text-decoration: none; }
+    .lx-wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+
+    /* floating pill navigation */
+    .lx-nav { position: sticky; top: 16px; z-index: 50; display: flex; justify-content: center; padding: 0 16px; }
+    .lx-nav-in { display: flex; align-items: center; gap: 6px; padding: 8px 8px 8px 18px; background: var(--lx-deep); border-radius: 14px; box-shadow: 0 10px 30px rgba(59, 10, 18, .25); }
+    .lx-nav-in a.lx-link { padding: 9px 14px; color: #F3DDE1; font-size: 14px; font-weight: 500; border-radius: 8px; }
+    .lx-nav-in a.lx-link:hover { background: rgba(255, 255, 255, .1); color: #fff; }
+    .lx-brand { display: flex; align-items: center; gap: 8px; margin-right: 10px; color: #fff; font: italic 700 17px var(--font-head); white-space: nowrap; }
+    .lx-brand img { width: 26px; height: 26px; object-fit: contain; filter: invert(1); mix-blend-mode: screen; }
+    .lx-cta { display: inline-flex; align-items: center; gap: 8px; margin-left: 8px; padding: 10px 16px; background: var(--lx-gold); color: var(--lx-deep) !important; font-size: 14px; font-weight: 700; border-radius: 9px; transition: transform .15s, box-shadow .15s; }
+    .lx-cta:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(242, 193, 78, .45); }
+
+    /* hero */
+    .lx-hero { position: relative; padding: 84px 0 56px; text-align: center; overflow: hidden; }
+    .lx-hero::before { content: ""; position: absolute; inset: 0; pointer-events: none;
+        background-image: linear-gradient(rgba(107, 15, 26, .045) 1px, transparent 1px), linear-gradient(90deg, rgba(107, 15, 26, .045) 1px, transparent 1px); background-size: 44px 44px;
+        -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); }
+    .lx-hero-in { position: relative; }
+    .lx-h1 { margin: 0 auto; max-width: 820px; font: 800 clamp(40px, 7vw, 76px)/1.08 var(--font-head); letter-spacing: -.02em; color: var(--lx-ink); }
+    .lx-h1 .soft { color: #8C8480; }
+    .lx-h1 .mark { background: linear-gradient(transparent 78%, var(--lx-gold) 78% 92%, transparent 92%); padding: 0 4px; }
+    .lx-lead { margin: 22px auto 0; max-width: 600px; font-size: clamp(16px, 2vw, 18px); line-height: 1.65; color: var(--lx-muted); }
+    .lx-tag { margin-top: 14px; font: italic 500 16px var(--font-head); color: var(--lx-maroon); }
+    .lx-actions { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin-top: 30px; }
+    .lx-btn { display: inline-flex; align-items: center; gap: 10px; padding: 14px 26px; border-radius: 999px; font-size: 15px; font-weight: 600; transition: transform .15s, box-shadow .15s, background .15s; }
+    .lx-btn.dark { background: var(--lx-deep); color: #fff !important; }
+    .lx-btn.dark:hover { background: #2A070D; transform: translateY(-2px); box-shadow: 0 10px 24px rgba(59, 10, 18, .3); }
+    .lx-btn.light { background: #fff; color: var(--lx-deep) !important; border: 1px solid #E6D6D9; }
+    .lx-btn.light:hover { border-color: var(--lx-maroon); transform: translateY(-2px); }
+    .lx-flash { margin: 18px auto 0; max-width: 520px; text-align: left; }
+
+    /* floating chips around the heading */
+    .lx-chip { position: absolute; display: grid; place-items: center; width: 54px; height: 54px; background: #fff; border-radius: 14px; box-shadow: 0 8px 22px rgba(59, 10, 18, .12); }
+    .lx-chip svg { width: 26px; height: 26px; fill: none; stroke: var(--lx-maroon); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+    .lx-chip.c1 { left: 4%; top: 16%; } .lx-chip.c2 { right: 5%; top: 8%; } .lx-chip.c3 { left: 12%; top: 62%; } .lx-chip.c4 { right: 11%; top: 58%; }
+
+    /* preview: a replica of the real Timeline screen */
+    .lx-preview { margin-top: -8px; padding: 0 0 80px; }
+    .lx-app { display: grid; grid-template-columns: 64px minmax(0, 1fr); background: #FAFAF8; border: 2px solid #F0D9A8; border-radius: 22px; overflow: hidden; box-shadow: 0 30px 60px rgba(59, 10, 18, .14); text-align: left; }
+    .lx-rail { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 16px 0; background: linear-gradient(185deg, #2B0000, #7A0000); }
+    .lx-rail img { width: 28px; height: 28px; margin-bottom: 14px; object-fit: contain; filter: invert(1); mix-blend-mode: screen; }
+    .lx-rail i { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 12px; color: #fff; }
+    .lx-rail i.on { background: #fff; color: #7A0000; }
+    .lx-rail svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .lx-rail .gap { flex: 1; }
+    .lx-rail b { width: 34px; height: 34px; border-radius: 50%; background: #F2C14E; display: block; }
+    .lx-screen { min-width: 0; }
+    .lx-top { display: flex; justify-content: space-between; align-items: center; padding: 12px 28px; background: #FBFBFA; font-family: var(--font-head); }
+    .lx-top span { font-size: 12px; line-height: 1.35; color: #57534E; }
+    .lx-top b { font: italic 700 22px var(--font-head); color: #111; }
+    .lx-band { padding: 22px 28px 0; background: #F5F3EE; border-bottom: 1px solid #E2E0D8; }
+    .lx-ttl { display: flex; align-items: center; gap: 10px; font: 700 28px var(--font-head); color: #1F1F1F; }
+    .lx-ttl svg { width: 26px; height: 26px; fill: none; stroke: #1F1F1F; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+    .lx-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; flex-wrap: wrap; }
+    .lx-views, .lx-ctl { display: flex; align-items: center; gap: 4px; font-size: 12.5px; color: #6B7280; }
+    .lx-views span, .lx-ctl > span { padding: 6px 10px; border-radius: 6px; white-space: nowrap; }
+    .lx-views span.on { background: #EFEFED; color: #1F1F1F; font-weight: 600; }
+    .lx-search { display: inline-flex; align-items: center; gap: 6px; width: 150px; margin: 0 6px; padding: 6px 10px; background: #fff; border: 1px solid #E5E7EB; border-radius: 6px; color: #9CA3AF; font-size: 12.5px; }
+    .lx-new { padding: 7px 12px; background: #6B0F1A; color: #fff; border-radius: 6px; font-weight: 600; white-space: nowrap; }
+    .lx-cats { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; padding-bottom: 0; overflow: hidden; }
+    .lx-tabs { display: flex; gap: 2px; font-size: 12.5px; color: #6B7280; white-space: nowrap; overflow: hidden; }
+    .lx-tabs span { padding: 10px 10px 9px; border-bottom: 2px solid transparent; }
+    .lx-tabs span.on { color: #1F1F1F; font-weight: 700; border-bottom-color: #6B0F1A; }
+    .lx-feat { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: #6B7280; white-space: nowrap; }
+    .lx-feat i { width: 28px; height: 16px; border-radius: 8px; background: #6B0F1A; position: relative; }
+    .lx-feat i::after { content: ""; position: absolute; top: 2px; right: 2px; width: 12px; height: 12px; border-radius: 50%; background: #fff; }
+    .lx-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; padding: 24px 28px 28px; background: #FBFBFA; }
+    .lx-story { background: #fff; border: 1px solid #E5E7EB; border-radius: 8px; overflow: hidden; }
+    .lx-story.wide { grid-column: span 2; display: flex; }
+    .lx-cover { height: 110px; background: linear-gradient(135deg, #EFE7E2, #E3D3CC); }
+    .lx-story.wide .lx-cover { flex: 0 0 52%; height: auto; min-height: 150px; }
+    .lx-sb { padding: 12px 14px 14px; flex: 1; min-width: 0; }
+    .lx-pill { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+    .lx-st { margin: 8px 0 8px; font: 700 15px/1.3 var(--font-head); color: #1F1F1F; }
+    .lx-story.wide .lx-st { font-size: 19px; }
+    .lx-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11px; color: #6B7280; }
+    .lx-meta em { font-style: normal; color: #1E6034; }
+    .lx-cap { margin: 14px 0 0; text-align: center; font-size: 12px; color: #A59C97; }
+
+    /* sections */
+    .lx-sec { padding: 72px 0; }
+    .lx-sec h2 { margin: 0 auto; max-width: 640px; text-align: center; font: 800 clamp(28px, 4.4vw, 42px)/1.15 var(--font-head); letter-spacing: -.015em; }
+    .lx-sec .sub { margin: 14px auto 0; max-width: 560px; text-align: center; font-size: 15.5px; line-height: 1.65; color: var(--lx-muted); }
+    .lx-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; margin-top: 44px; }
+    .lx-card { padding: 14px 14px 24px; background: #fff; border: 1px solid #F3DDE0; border-radius: 20px; transition: transform .2s, box-shadow .2s; }
+    .lx-card:hover { transform: translateY(-3px); box-shadow: 0 16px 36px rgba(59, 10, 18, .1); }
+    .lx-card h3 { margin: 20px 10px 6px; font: 700 20px var(--font-head); }
+    .lx-card p { margin: 0 10px; font-size: 14.5px; line-height: 1.6; color: var(--lx-muted); }
+    .lx-demo { min-height: 150px; padding: 18px; background: #FBF6F2; border-radius: 14px; display: flex; flex-direction: column; justify-content: center; gap: 10px; }
+    .lx-line { height: 9px; border-radius: 5px; background: #E8DCD6; }
+    .lx-tool { display: flex; gap: 6px; margin-bottom: 4px; }
+    .lx-tool b { width: 26px; height: 26px; display: grid; place-items: center; background: #fff; border: 1px solid #EADFD8; border-radius: 6px; font-size: 12px; }
+    .lx-flow { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .lx-node { flex: 1; min-width: 0; padding: 10px 4px; text-align: center; background: #fff; border: 1px solid #EADFD8; border-radius: 10px; font-size: 11px; font-weight: 600; line-height: 1.25; }
+    .lx-node.done { background: var(--lx-deep); color: #fff; border-color: var(--lx-deep); }
+    .lx-flow em { color: #B9A9A3; font-style: normal; }
+    .lx-task { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: #fff; border: 1px solid #EADFD8; border-radius: 10px; font-size: 12.5px; font-weight: 600; }
+    .lx-task span { margin-left: auto; padding: 2px 8px; border-radius: 6px; background: #FDECC8; color: #9A6700; font-size: 11px; white-space: nowrap; }
+    .lx-task span.ok { background: #DBEDDB; color: #1E6034; }
+    .lx-av { width: 22px; height: 22px; border-radius: 50%; background: var(--lx-maroon); flex: none; }
+    .lx-poll { display: grid; gap: 8px; font-size: 12px; font-weight: 600; }
+    .lx-poll div { position: relative; padding: 9px 12px; background: #fff; border: 1px solid #EADFD8; border-radius: 8px; overflow: hidden; }
+    .lx-poll div::before { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--w); background: #F6E1E5; }
+    .lx-poll span { position: relative; }
+
+    /* numbers band */
+    .lx-nums { margin: 0 0 80px; padding: 44px 24px; background: linear-gradient(120deg, var(--lx-deep), var(--lx-maroon)); border-radius: 26px; color: #fff; }
+    .lx-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; text-align: center; }
+    .lx-stats b { display: block; font: 800 clamp(30px, 5vw, 48px) var(--font-head); }
+    .lx-stats span { font-size: 13.5px; color: #F0CDD3; }
+
+    /* closing call to action + footer */
+    .lx-end { text-align: center; padding: 8px 0 72px; }
+    .lx-end h2 { font: 800 clamp(28px, 4.4vw, 42px)/1.15 var(--font-head); margin: 0 auto; max-width: 600px; }
+    .lx-foot { background: var(--lx-deep); color: #E9CFD4; padding: 36px 24px; text-align: center; font-size: 13.5px; line-height: 1.8; }
+    .lx-foot p { margin: 0 auto; max-width: 760px; }
+    .lx-foot small { display: block; margin-top: 14px; color: #B98A93; }
+
+    @media (max-width: 900px) {
+        .lx-chip { display: none; }
+        .lx-grid { grid-template-columns: minmax(0, 1fr); }
+        .lx-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 28px; }
+        .lx-ctl .opt { display: none; }
+        .lx-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .lx-story.wide { grid-column: span 2; }
+    }
+    @media (max-width: 640px) {
+        .lx-nav { top: 10px; }
+        .lx-nav-in { width: 100%; justify-content: space-between; padding: 8px 8px 8px 14px; }
+        .lx-nav-in a.lx-link { display: none; }
+        .lx-hero { padding: 56px 0 40px; }
+        .lx-btn { width: 100%; justify-content: center; }
+        .lx-app { grid-template-columns: minmax(0, 1fr); }
+        .lx-rail { display: none; }
+        .lx-top, .lx-band, .lx-cards { padding-left: 16px; padding-right: 16px; }
+        .lx-top b { font-size: 18px; }
+        .lx-views span:not(.on) { display: none; }
+        .lx-search { display: none; }
+        .lx-feat { display: none; }
+        .lx-cards { grid-template-columns: minmax(0, 1fr); }
+        .lx-story.wide { grid-column: auto; flex-direction: column; }
+        .lx-story.wide .lx-cover { flex: none; min-height: 110px; }
+        .lx-sec { padding: 52px 0; }
+        .lx-nums { padding: 32px 16px; border-radius: 20px; }
+    }
+    @media (prefers-reduced-motion: reduce) { html:has(body.lx) { scroll-behavior: auto; } .lx-card, .lx-btn, .lx-cta { transition: none; } }
+</style>
+
+<header class="lx-nav">
+    <nav class="lx-nav-in" aria-label="Main">
+        <a class="lx-brand" href="#top"><img src="{{ url_for('static', filename='images/channellogo.png') }}" alt="">The Channel Desk</a>
+        <a class="lx-link" href="#features">Features</a>
+        <a class="lx-link" href="#workflow">Workflow</a>
+        <a class="lx-link" href="#about">About</a>
+        <a class="lx-cta" href="{{ url_for('login') }}">Sign in
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
+    </nav>
+</header>
+
+<main id="top">
+    <section class="lx-hero">
+        <span class="lx-chip c1" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></span>
+        <span class="lx-chip c2" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span>
+        <span class="lx-chip c3" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></span>
+        <span class="lx-chip c4" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>
+        <div class="lx-wrap lx-hero-in">
+            <h1 class="lx-h1"><span class="soft">Run Your</span> <span class="mark">Newsroom</span><br>Without the Chaos</h1>
+            <p class="lx-lead">From assignments and drafts to approvals and publishing, The Channel Desk keeps the whole editorial workflow of The FBC Channel in one place.</p>
+            <p class="lx-tag">By Truth, We Shape Lives.</p>
+            {% with msgs = get_flashed_messages(with_categories=true) %}
+            {% for cat, msg in msgs %}<div class="flash {{ cat }} lx-flash">{{ msg }}</div>{% endfor %}
+            {% endwith %}
+            <div class="lx-actions">
+                <a href="{{ url_for('login') }}" class="lx-btn dark">Sign In with Google</a>
+                <a href="{{ url_for('register') }}" class="lx-btn light">Register</a>
+            </div>
         </div>
-    </div>
-    <div class="footer">
-        The Channel Desk is the official digital workspace of The FBC Channel,
+    </section>
+
+    <section class="lx-preview">
+        <div class="lx-wrap">
+            <div class="lx-app" aria-hidden="true">
+                <div class="lx-rail">
+                    <img src="{{ url_for('static', filename='images/channellogo.png') }}" alt="">
+                    <i class="on"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></i>
+                    <i><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></i>
+                    <i><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg></i>
+                    <i><svg viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7z"/><path d="M10 12h5M10 16h5"/></svg></i>
+                    <i><svg viewBox="0 0 24 24"><path d="M21 3L3 10l7 3 3 7z"/></svg></i>
+                    <i><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/></svg></i>
+                    <i><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></i>
+                    <span class="gap"></span>
+                    <b></b>
+                </div>
+                <div class="lx-screen">
+                    <div class="lx-top"><span>By Truth,<br>We Shape Lives</span><b>The Channel Desk</b></div>
+                    <div class="lx-band">
+                        <div class="lx-ttl"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg>Timeline</div>
+                        <div class="lx-bar">
+                            <div class="lx-views"><span class="on">Gallery View</span><span>Board View</span><span>List View</span></div>
+                            <div class="lx-ctl"><span class="opt">Sort: Newest first &#9662;</span><span class="opt">Author: Everyone &#9662;</span>
+                                <span class="lx-search">&#9906; Search</span><span class="lx-new">+ New Output</span></div>
+                        </div>
+                        <div class="lx-cats">
+                            <div class="lx-tabs"><span class="on">All (5)</span><span>News (3)</span><span>Editorial (0)</span><span>Opinion (0)</span><span>Feature (0)</span><span>Sports (2)</span></div>
+                            <span class="lx-feat"><i></i>Featured top story</span>
+                        </div>
+                    </div>
+                    <div class="lx-cards">
+                        <div class="lx-story wide">
+                            <div class="lx-cover"></div>
+                            <div class="lx-sb">
+                                <span class="lx-pill" style="background:#FFE2DD;color:#992B1B">News</span>
+                                <p class="lx-st">Sample top story appears here once it is approved</p>
+                                <div class="lx-meta"><span>Staff Writer</span><em>&bull; Approved</em></div>
+                            </div>
+                        </div>
+                        <div class="lx-story">
+                            <div class="lx-cover" style="background:linear-gradient(135deg,#E4EFE4,#CFE0CF)"></div>
+                            <div class="lx-sb">
+                                <span class="lx-pill" style="background:#DBEDDB;color:#1E6034">Sports</span>
+                                <p class="lx-st">Sample sports story</p>
+                                <div class="lx-meta"><span>Staff Writer</span><em>&bull; Approved</em></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <p class="lx-cap">Illustrative preview of the Timeline. Your own stories, tasks and approvals appear after you sign in.</p>
+        </div>
+    </section>
+
+    <section class="lx-sec" id="features">
+        <div class="lx-wrap">
+            <h2>Everything the Newsroom Needs, in One Workspace</h2>
+            <p class="sub">Write, review, assign and announce without chasing messages across chats and inboxes.</p>
+            <div class="lx-grid">
+                <article class="lx-card">
+                    <div class="lx-demo">
+                        <div class="lx-tool"><b><strong>B</strong></b><b><em>I</em></b><b><u>U</u></b><b>&ldquo;</b></div>
+                        <div class="lx-line" style="width:92%"></div><div class="lx-line" style="width:78%"></div><div class="lx-line" style="width:86%"></div>
+                    </div>
+                    <h3>Write and Submit Your Work</h3>
+                    <p>Draft news, features, opinion and more in a Word-style editor, attach a photo and send it in for review when it is ready.</p>
+                </article>
+                <article class="lx-card" id="workflow">
+                    <div class="lx-demo">
+                        <div class="lx-flow">
+                            <div class="lx-node done">Staff</div><em>&rsaquo;</em><div class="lx-node done">Editor</div><em>&rsaquo;</em><div class="lx-node">Editor-in-Chief</div><em>&rsaquo;</em><div class="lx-node">Adviser</div>
+                        </div>
+                    </div>
+                    <h3>A Clear Approval Chain</h3>
+                    <p>Every work moves from the Editor to the Editor-in-Chief to the Adviser. Each reviewer approves, requests revisions or rejects, with feedback.</p>
+                </article>
+                <article class="lx-card">
+                    <div class="lx-demo">
+                        <div class="lx-task"><i class="lx-av"></i>Campus event coverage<span>Due tomorrow</span></div>
+                        <div class="lx-task"><i class="lx-av" style="background:#C0627A"></i>Sports roundup<span class="ok">Completed</span></div>
+                    </div>
+                    <h3>Tasks With Clear Deadlines</h3>
+                    <p>The Editor-in-Chief and Adviser assign tasks with a due date. Staff are notified right away, and overdue tasks stand out in their list.</p>
+                </article>
+                <article class="lx-card">
+                    <div class="lx-demo">
+                        <div class="lx-poll">
+                            <div style="--w:64%"><span>Campus Pulse: Yes &middot; 64%</span></div>
+                            <div style="--w:36%"><span>No &middot; 36%</span></div>
+                        </div>
+                    </div>
+                    <h3>Announcements and Campus Polls</h3>
+                    <p>Share announcements with the team and run polls that appear on the student site, then watch the results come in.</p>
+                </article>
+            </div>
+        </div>
+    </section>
+
+    <section class="lx-sec" style="padding-top:8px">
+        <div class="lx-wrap">
+            <div class="lx-nums">
+                <div class="lx-stats">
+                    <div><b>8</b><span>Desks, from News to Lokal</span></div>
+                    <div><b>5</b><span>Roles, each with its own tools</span></div>
+                    <div><b>3</b><span>Review stages before publishing</span></div>
+                    <div><b>1</b><span>Shared workspace for the whole team</span></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="lx-end" id="about">
+        <div class="lx-wrap">
+            <h2>Ready to Join the Newsroom?</h2>
+            <p style="margin:14px auto 0;max-width:560px;font-size:15.5px;line-height:1.65;color:var(--lx-muted)">Sign in with your Google account, or register to request staff access. The Admin approves new accounts.</p>
+            <div class="lx-actions">
+                <a href="{{ url_for('login') }}" class="lx-btn dark">Sign In with Google</a>
+                <a href="{{ url_for('register') }}" class="lx-btn light">Register</a>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer class="lx-foot">
+    <p>The Channel Desk is the official digital workspace of The FBC Channel,
         designed to streamline the publication’s editorial workflow.
         It serves as a centralized platform where staff members can submit outputs,
-        collaborate with editors, and receive assignments.
-    </div>
-</div>
+        collaborate with editors, and receive assignments.</p>
+    <small>By Truth, We Shape Lives &middot; Fellowship Baptist College</small>
+</footer>
 {% endblock %}

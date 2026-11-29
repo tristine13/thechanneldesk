@@ -16,6 +16,7 @@
         <div class="el-meta">
             {% if t.type %}<span class="el-tag" style="background:{{ c[0] }};color:{{ c[1] }}">{{ t.type }}</span>{% endif %}
             <span>To {{ t.assignee or 'Nobody' }}</span>
+            {% set d = due_badge(t) %}{% if d %}<span class="el-tag" style="{{ d.style }}">{{ d.text }}</span>{% endif %}
             <span title="{{ t.created_at.strftime('%b %d, %Y %I:%M %p') }}">{{ t.created_at.strftime('%b %d, %Y') }}</span>
         </div>
     </div>

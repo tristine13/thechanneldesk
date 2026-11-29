@@ -454,6 +454,48 @@ def profile_photo():
     return redirect(url_for("profile"))
 
 
+_task_due_ready = False
+
+
+def ensure_task_due_column():
+    """tasks.due_date: the deadline the Editor-in-Chief / Adviser sets when assigning a task."""
+    global _task_due_ready
+    if _task_due_ready:
+        return
+    try:
+        has = query("SELECT COUNT(*) AS n FROM information_schema.columns WHERE table_schema = DATABASE() "
+                    "AND table_name = 'tasks' AND column_name = 'due_date'", one=True)
+        if not has["n"]:
+            execute("ALTER TABLE tasks ADD COLUMN due_date DATE NULL")
+            print("[channeldesk] added tasks.due_date")
+        _task_due_ready = True
+    except Exception as exc:
+        print(f"[channeldesk] could not add tasks.due_date: {exc}")
+
+
+def due_badge(t):
+    """Small label for a task's deadline: {'text', 'style'}, or None when it has no due date."""
+    d = t.get("due_date")
+    if not d:
+        return None
+    if isinstance(d, datetime):
+        d = d.date()
+    pretty = d.strftime("%b %d, %Y").replace(" 0", " ")
+    today = date.today()
+    if t.get("status") == "completed":
+        return {"text": f"Due {pretty}", "style": "background:#F1F1EF;color:#5A5955"}
+    if d < today:
+        return {"text": f"Overdue · {pretty}", "style": "background:#FFE2DD;color:#992B1B"}
+    if d == today:
+        return {"text": "Due today", "style": "background:#FDECC8;color:#9A6700"}
+    if d == today + timedelta(days=1):
+        return {"text": "Due tomorrow", "style": "background:#FDECC8;color:#9A6700"}
+    return {"text": f"Due {pretty}", "style": "background:#EFEFED;color:#37352F"}
+
+
+app.jinja_env.globals["due_badge"] = due_badge
+
+
 _types_ready = False
 
 
@@ -481,6 +523,7 @@ def csrf_and_session_refresh():
     ensure_type_labels()
     ensure_approved_at()
     ensure_post_columns()
+    ensure_task_due_column()
     if request.method == "POST":
         token = session.get("csrf")
         if not token or token != request.form.get("csrf_token"):
@@ -1127,11 +1170,22 @@ def assign_task():
         if not title or not people:
             flash("Please enter a title and pick at least one assignee.", "error")
             return redirect(url_for("assign_task"))
-        tid = execute("INSERT INTO tasks (title, description, type, created_by) VALUES (%s,%s,%s,%s)",
-                      (title, desc, ttype, uid))
+        try:
+            due = date.fromisoformat(request.form.get("due_date", "").strip())
+        except ValueError:
+            due = None
+        if not due:
+            flash("Please set a due date.", "error")
+            return redirect(url_for("assign_task"))
+        if due < date.today():
+            flash("The due date can't be in the past.", "error")
+            return redirect(url_for("assign_task"))
+        tid = execute("INSERT INTO tasks (title, description, type, created_by, due_date) VALUES (%s,%s,%s,%s,%s)",
+                      (title, desc, ttype, uid, due))
+        due_txt = due.strftime("%b %d, %Y").replace(" 0", " ")
         for person in people:
             execute("INSERT INTO task_assignments (task_id, user_id) VALUES (%s,%s)", (tid, person))
-            notify(person, f"New {ttype} task from {session['name']}: {title}", "task", tid,
+            notify(person, f"New {ttype} task from {session['name']}: {title} (due {due_txt})", "task", tid,
                    subject=f"New task assigned: {title}", kind="task", from_user=uid)
         flash("Task assigned.", "info")
         return redirect(url_for("assigned_tasks"))
@@ -1139,7 +1193,8 @@ def assign_task():
     staff = query("SELECT u.id, COALESCE(r.name, u.name, u.email) AS name, r.position "
                   "FROM users u JOIN registrations r ON r.email = u.email "
                   "WHERE r.is_verified = 1 AND u.id <> %s ORDER BY name", (uid,))
-    return render_template("assign_task.html", staff=staff, task_types=TASK_TYPES)
+    return render_template("assign_task.html", staff=staff, task_types=TASK_TYPES,
+                           today=date.today().isoformat())
 
 
 @app.route("/tasks/all")

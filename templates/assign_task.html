@@ -47,6 +47,9 @@
     .at-sheet .at-select:hover { border-color: #B9B7B0; }
     .at-sheet .at-select:focus { border-color: #6B0F1A; }
 
+    .at-sheet .at-date { display: block; width: 100%; max-width: 300px; height: 36px; margin: 0; padding: 0 12px; border: 1px solid #D3D1CB; border-radius: 4px; box-shadow: none; outline: 0; background: #FFFFFF; color: #1F1F1F; font: 400 14px 'Inter', sans-serif; }
+    .at-sheet .at-date:hover { border-color: #B9B7B0; }
+    .at-sheet .at-date:focus { border-color: #6B0F1A; }
     .at-rule { height: 0; margin: 0; border: 0; border-top: 1px solid #EFEFED; }
 
     .at-brief { width: 100%; margin-top: 24px; }
@@ -116,14 +119,19 @@
                     {% for s in staff %}<option value="{{ s.id }}">{{ s.name }}{% if s.position %} ({{ s.position }}){% endif %}</option>{% endfor %}
                 </select>
             </div>
+
+            <label class="at-k" for="at-due" style="margin:0">Due date</label>
+            <div class="at-v">
+                <input class="at-date" type="date" id="at-due" name="due_date" min="{{ today }}" required>
+            </div>
         </div>
 
         <hr class="at-rule">
 
         <section class="at-brief">
             <label class="at-label" for="at-brief">Brief</label>
-            <textarea class="at-area" id="at-brief" name="description" placeholder="What should they cover? Angle, sources, length, deadline…"></textarea>
-            <p class="at-note">They get a notification as soon as you assign the task.</p>
+            <textarea class="at-area" id="at-brief" name="description" placeholder="What should they cover? Angle, sources, length…"></textarea>
+            <p class="at-note">They get a notification, with the due date, as soon as you assign the task.</p>
         </section>
     </form>
 
