@@ -468,9 +468,27 @@ def ensure_task_due_column():
         if not has["n"]:
             execute("ALTER TABLE tasks ADD COLUMN due_date DATE NULL")
             print("[channeldesk] added tasks.due_date")
+        has = query("SELECT COUNT(*) AS n FROM information_schema.columns WHERE table_schema = DATABASE() "
+                    "AND table_name = 'tasks' AND column_name = 'due_time'", one=True)
+        if not has["n"]:
+            execute("ALTER TABLE tasks ADD COLUMN due_time TIME NULL")
+            print("[channeldesk] added tasks.due_time")
         _task_due_ready = True
     except Exception as exc:
         print(f"[channeldesk] could not add tasks.due_date: {exc}")
+
+
+def pretty_time(v):
+    """tasks.due_time (a timedelta from MySQL, or a time) -> '5:00 PM'; '' when empty."""
+    if v is None or v == "":
+        return ""
+    if isinstance(v, timedelta):
+        secs = int(v.total_seconds())
+        v = (datetime.min + timedelta(seconds=secs)).time()
+    try:
+        return v.strftime("%I:%M %p").lstrip("0")
+    except Exception:
+        return ""
 
 
 def due_badge(t):
@@ -481,16 +499,18 @@ def due_badge(t):
     if isinstance(d, datetime):
         d = d.date()
     pretty = d.strftime("%b %d, %Y").replace(" 0", " ")
+    at = pretty_time(t.get("due_time"))
+    at = f" · {at}" if at else ""
     today = date.today()
     if t.get("status") == "completed":
-        return {"text": f"Due {pretty}", "style": "background:#F1F1EF;color:#5A5955"}
+        return {"text": f"Due {pretty}{at}", "style": "background:#F1F1EF;color:#5A5955"}
     if d < today:
-        return {"text": f"Overdue · {pretty}", "style": "background:#FFE2DD;color:#992B1B"}
+        return {"text": f"Overdue · {pretty}{at}", "style": "background:#FFE2DD;color:#992B1B"}
     if d == today:
-        return {"text": "Due today", "style": "background:#FDECC8;color:#9A6700"}
+        return {"text": f"Due today{at}", "style": "background:#FDECC8;color:#9A6700"}
     if d == today + timedelta(days=1):
-        return {"text": "Due tomorrow", "style": "background:#FDECC8;color:#9A6700"}
-    return {"text": f"Due {pretty}", "style": "background:#EFEFED;color:#37352F"}
+        return {"text": f"Due tomorrow{at}", "style": "background:#FDECC8;color:#9A6700"}
+    return {"text": f"Due {pretty}{at}", "style": "background:#EFEFED;color:#37352F"}
 
 
 app.jinja_env.globals["due_badge"] = due_badge
@@ -724,6 +744,45 @@ def brand_logo():
 
 
 # ---------------------------------------------------------------- dashboard
+def dashboard_stats(posts):
+    """Numbers for the Timeline's overview cards. Every piece is optional: if a table or column is not there
+    yet, that card simply shows an empty state."""
+    s = {"views": 0, "reactions": 0, "deadlines": []}
+    try:                                     # reads and hearts counted by the student site
+        views = {r["post_id"]: int(r["n"]) for r in query("SELECT post_id, n FROM post_views")}
+    except Exception:
+        views = {}
+    try:
+        s["reactions"] = int(query("SELECT COALESCE(SUM(n), 0) AS n FROM post_reactions", one=True)["n"])
+    except Exception:
+        pass
+    for p in posts:
+        p["views"] = views.get(p["id"], 0)
+        a, c = p.get("approved_at"), p.get("created_at")
+        p["tat"] = round(max(0, (a - c).total_seconds()) / 3600, 1) if a and c else ""       # hours from writing to approval
+    s["views"] = sum(p["views"] for p in posts)
+    try:                                     # the schedule of open task deadlines (earliest first, overdue ones included)
+        ensure_task_due_column()
+        today = date.today()
+        rows = query(
+            "SELECT t.id, t.title, t.type, t.due_date, t.due_time, "
+            "GROUP_CONCAT(COALESCE(r.name, u.name, u.email) SEPARATOR ', ') AS who "
+            "FROM tasks t LEFT JOIN task_assignments ta ON ta.task_id = t.id "
+            "LEFT JOIN users u ON u.id = ta.user_id LEFT JOIN registrations r ON r.email = u.email "
+            "WHERE t.due_date IS NOT NULL AND t.status IN ('pending','in_progress') "
+            "GROUP BY t.id, t.title, t.type, t.due_date, t.due_time "
+            "ORDER BY t.due_date, COALESCE(t.due_time, '23:59:59') LIMIT 6")
+        for r in rows:
+            d = r["due_date"]
+            s["deadlines"].append({"title": r["title"], "cat": canon_type(r["type"]) or "Other",
+                                   "who": r["who"] or "Unassigned", "day": d.strftime("%d").lstrip("0"),
+                                   "mon": d.strftime("%b"), "time": pretty_time(r["due_time"]),
+                                   "days": (d - today).days})
+    except Exception:
+        pass
+    return s
+
+
 @app.route("/dashboard")
 @login_required
 def dashboard():
@@ -747,6 +806,7 @@ def dashboard():
         plain = richtext.to_plain(p["content"]).replace("\r", "")
         flat = " ".join(plain.split())
         p["excerpt"] = flat if len(flat) <= 220 else flat[:220].rsplit(" ", 1)[0] + "..."
+        p["excerpt_long"] = flat if len(flat) <= 380 else flat[:380].rsplit(" ", 1)[0] + "..."     # the featured card shows 5-6 lines
         if p["cat"] == "Literary":            # an opening stanza keeps its line breaks
             lines = [ln.strip() for ln in plain.split("\n") if ln.strip()][:4]
             p["quote"] = "\n".join(lines)[:220]
@@ -756,8 +816,12 @@ def dashboard():
         p["search"] = f"{p['title']} {p.get('author') or ''} {p['cat']} {flat[:500]}".lower()
     parts = session["name"].split(" ", 1)
     cats = list(TASK_TYPES) + (["Other"] if any(p["cat"] == "Other" for p in posts) else [])
+    show_metrics = session.get("role") in ASSIGN_TASKS         # only the Adviser and the Editor-in-Chief see the metrics
+    stats = dashboard_stats(posts) if show_metrics else None
+    top_posts = sorted(posts, key=lambda p: p["views"], reverse=True)[:4] if show_metrics else []
     return render_template("dashboard.html", posts=posts, categories=cats, first=parts[0],
-                           last=parts[1] if len(parts) > 1 else "")
+                           last=parts[1] if len(parts) > 1 else "", stats=stats, top_posts=top_posts,
+                           show_metrics=show_metrics)
 
 
 # -------------------------------------------------------------------- posts
@@ -1180,9 +1244,16 @@ def assign_task():
         if due < date.today():
             flash("The due date can't be in the past.", "error")
             return redirect(url_for("assign_task"))
-        tid = execute("INSERT INTO tasks (title, description, type, created_by, due_date) VALUES (%s,%s,%s,%s,%s)",
-                      (title, desc, ttype, uid, due))
-        due_txt = due.strftime("%b %d, %Y").replace(" 0", " ")
+        try:
+            due_t = datetime.strptime(request.form.get("due_time", "").strip()[:5], "%H:%M").time()
+        except ValueError:
+            due_t = None
+        if not due_t:
+            flash("Please set a due time.", "error")
+            return redirect(url_for("assign_task"))
+        tid = execute("INSERT INTO tasks (title, description, type, created_by, due_date, due_time) VALUES (%s,%s,%s,%s,%s,%s)",
+                      (title, desc, ttype, uid, due, due_t.strftime("%H:%M:%S")))
+        due_txt = due.strftime("%b %d, %Y").replace(" 0", " ") + " at " + pretty_time(due_t)
         for person in people:
             execute("INSERT INTO task_assignments (task_id, user_id) VALUES (%s,%s)", (tid, person))
             notify(person, f"New {ttype} task from {session['name']}: {title} (due {due_txt})", "task", tid,
@@ -1438,6 +1509,55 @@ def announce_poll_close(p):
                kind="message", from_user=p["created_by"])
 
 
+_reminder_col_ok = False
+_last_reminder_run = 0.0
+
+
+def ensure_reminder_column():
+    """task_assignments.last_reminded = the day the assignee was last reminded (one reminder per day)."""
+    global _reminder_col_ok
+    if _reminder_col_ok:
+        return
+    try:
+        have = query("SHOW COLUMNS FROM task_assignments LIKE 'last_reminded'")
+        if not have:
+            execute("ALTER TABLE task_assignments ADD COLUMN last_reminded DATE NULL")
+    except Exception:
+        pass
+    _reminder_col_ok = True
+
+
+def task_reminder_tick(force=False):
+    """From 3 days before a task's due date until the due date itself, remind each assignee once a day
+    (in-app notification + email). Open tasks only. Runs when the app is used, and from the cron URL."""
+    global _last_reminder_run
+    if not force and time.time() - _last_reminder_run < 600:
+        return 0
+    _last_reminder_run = time.time()
+    ensure_task_due_column()
+    ensure_reminder_column()
+    today = date.today()
+    rows = query(
+        "SELECT t.id, t.title, t.due_date, t.due_time, ta.id AS aid, ta.user_id FROM tasks t "
+        "JOIN task_assignments ta ON ta.task_id = t.id "
+        "WHERE t.due_date IS NOT NULL AND t.due_date >= %s AND t.due_date <= %s "
+        "AND t.status IN ('pending','in_progress') "
+        "AND (ta.last_reminded IS NULL OR ta.last_reminded < %s)",
+        (today, today + timedelta(days=3), today))
+    sent = 0
+    for r in rows:
+        days = (r["due_date"] - today).days
+        when = "today" if days == 0 else ("tomorrow" if days == 1 else f"in {days} days")
+        execute("UPDATE task_assignments SET last_reminded = %s WHERE id = %s", (today, r["aid"]))
+        try:
+            notify(r["user_id"], f"Reminder: “{r['title']}” is due {when} ({r['due_date'].strftime('%b %d, %Y')}{(' at ' + pretty_time(r['due_time'])) if r.get('due_time') is not None else ''}).",
+                   "task", r["id"], subject=f"Task due {when}: {r['title']}"[:255], kind="task")
+            sent += 1
+        except Exception:
+            pass
+    return sent
+
+
 def poll_tick(force=False):
     """No scheduler runs in the background, so due notifications are sent the next time anyone uses the
     staff app (checked at most every 30 seconds)."""
@@ -1454,6 +1574,16 @@ def poll_tick(force=False):
     for p in query("SELECT * FROM polls WHERE notified_close = 0 AND ends_at <= %s", (now,)):
         execute("UPDATE polls SET notified_close = 1, notified_open = 1 WHERE id = %s", (p["id"],))
         announce_poll_close(p)
+    task_reminder_tick()
+
+
+@app.route("/cron/task-reminders")
+def cron_task_reminders():
+    """Called once a day by Vercel Cron (see vercel.json). Vercel sends  Authorization: Bearer <CRON_SECRET>."""
+    secret = os.getenv("CRON_SECRET", "")
+    if not secret or request.headers.get("Authorization", "") != f"Bearer {secret}":
+        return "forbidden", 403
+    return f"sent {task_reminder_tick(force=True)}"
 
 
 def parse_local(value):

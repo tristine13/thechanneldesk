@@ -12,7 +12,7 @@
     {% for img in post.images %}<figure style="margin:0 0 16px"><img class="post-img" src="{{ url_for('uploads', filename=img) }}" alt="">{% if loop.first and post.image_caption %}<figcaption style="margin-top:6px;font-size:13px;font-style:italic;color:#787774;text-align:center">{{ post.image_caption }}</figcaption>{% endif %}</figure>{% endfor %}
     <style>
         .post-deck { margin: 8px 0 14px; font-size: 18px; line-height: 1.5; color: #57534E; }
-        .post-body.rt { white-space: normal; font-family: 'Newsreader', 'Playfair Display', Georgia, serif; font-size: 17px; line-height: 1.75; }
+        .post-body.rt { white-space: normal; font-family: 'Playfair Display', serif; font-size: 17px; line-height: 1.75; }
         .post-body.rt p { margin: 0 0 14px; min-height: 1.2em; line-height: inherit; }
         .post-body.rt h2 { margin: 28px 0 8px; font-size: 26px; line-height: 1.25; }
         .post-body.rt h3 { margin: 22px 0 6px; font-size: 20px; line-height: 1.3; }

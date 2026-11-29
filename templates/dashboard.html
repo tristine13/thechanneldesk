@@ -13,192 +13,104 @@
   'Lokal':     ('#E3E2E0', '#37352F'),
   'Other':     ('#EFEFED', '#37352F') } %}
 {% set authors = posts|map(attribute='author')|select|unique|sort|list %}
-<style>
-    /* ---------- Timeline: database-style gallery (this page only) ---------- */
-    body, .main { background: #FBFBFA; }
-    .dashboard-wrap { max-width: 1200px; }
-    .tl { --tl-maroon: #6B0F1A; --tl-ink: #1F1F1F; --tl-muted: #6B7280; --tl-line: #E5E7EB; font-family: var(--font-body); color: var(--tl-ink); }
-    /* warm ivory header band behind the title, view switcher and category tabs; ruled off from the page below */
-    .main { overflow-x: clip; }
-    .tl-band { position: relative; z-index: 20; isolation: isolate; margin: 0 0 24px; padding: 34px 0 0; }
-    .tl-band::before { content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; left: -100vmax; right: -100vmax; background: #F5F3EE; border-bottom: 1px solid #E2E0D8; }
-    .tl-band .tl-bar, .tl-band .tl-cats { border-bottom: 0; margin-bottom: 0; }
-    .tl-band .tl-bar { padding-bottom: 6px; }
-    .tl-band .tl-cats { padding: 4px 0 16px; }
-    .tl-band .tl-tab[aria-selected="true"] { border-bottom-color: var(--tl-maroon); }
-    .tl::after { content: "THE CHANNEL DESK \00B7  EDITORIAL MANAGEMENT SYSTEM \00B7  FELLOWSHIP BAPTIST COLLEGE"; display: block; margin-top: 48px; padding: 24px 0 8px; text-align: center; font: 400 11px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .1em; color: #9B9A97; }
-    .tl-head { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; }
-    .tl-head svg { width: 30px; height: 30px; flex: 0 0 auto; fill: none; stroke: var(--tl-ink); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-    .tl-head h1 { font-family: var(--font-head); font-size: 32px; line-height: 1.2; font-weight: 700; color: var(--tl-ink); }
-    .tl-sub { margin: 0 0 18px 42px; font-size: 14px; color: var(--tl-muted); }
-
-    .tl-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; border-bottom: 1px solid var(--tl-line); padding-bottom: 8px; }
-    .tl-group { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
-    .tl-view { display: inline-flex; align-items: center; gap: 6px; padding: 7px 10px; border: 0; border-radius: 6px; background: transparent; color: var(--tl-muted); font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; }
-    .tl-view svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-    .tl-view:hover { background: #EFEFED; }
-    .tl-view[aria-selected="true"] { color: var(--tl-ink); background: #EFEFED; font-weight: 600; }
-
-    .tl-ghost, .tl-search input { height: 34px; margin: 0; border: 1px solid transparent; border-radius: 6px; background: transparent; color: #4B5563; font: inherit; font-size: 13.5px; }
-    .tl-ghost { width: auto; padding: 0 26px 0 10px; cursor: pointer; appearance: none; -webkit-appearance: none;
-        background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M1 1l4 4 4-4' fill='none' stroke='%236B7280' stroke-width='1.6'/></svg>"); background-repeat: no-repeat; background-position: right 9px center; }
-    .tl-ghost:hover { background-color: #EFEFED; }
-    .tl-search { position: relative; display: block; margin: 0; }
-    .tl-search svg { position: absolute; left: 9px; top: 50%; transform: translateY(-50%); width: 15px; height: 15px; fill: none; stroke: #9CA3AF; stroke-width: 1.8; stroke-linecap: round; pointer-events: none; }
-    .tl-search input { width: 170px; padding: 0 10px 0 30px; border-color: var(--tl-line); background: #fff; transition: width .15s ease; }
-    .tl-search input:focus { width: 230px; outline: 2px solid var(--tl-maroon); outline-offset: 0; }
-    .tl-new { display: inline-flex; align-items: center; height: 34px; padding: 0 14px; border-radius: 6px; background: #6B0F1A; color: #fff; font-size: 13.5px; font-weight: 600; text-decoration: none; margin-left: 4px; }
-    .tl-new:hover { background: #570C15; }
-
-    .tl-cats { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 0 0 20px; border-bottom: 1px solid var(--tl-line); }
-    .tl-tabs { display: flex; gap: 2px; overflow-x: auto; }
-    .tl-tab { padding: 10px 11px 9px; border: 0; border-bottom: 2px solid transparent; border-radius: 6px 6px 0 0; background: transparent; color: var(--tl-muted); font: inherit; font-size: 14px; white-space: nowrap; cursor: pointer; margin-bottom: -1px; }
-    .tl-tab:hover { background: #EFEFED; }
-    .tl-cats .td { margin-bottom: 0; }
-    .tl-tab .n { font-variant-numeric: tabular-nums; }
-    .tl-tab[aria-selected="true"] { color: var(--tl-ink); font-weight: 700; border-bottom-color: var(--tl-maroon); }
-    .tl-feat { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 13px; color: var(--tl-muted); cursor: pointer; user-select: none; }
-    .tl-feat input { appearance: none; -webkit-appearance: none; width: 30px; height: 18px; margin: 0; padding: 0; border: 0; border-radius: 9px; background: #D1D5DB; position: relative; cursor: pointer; transition: background .15s; }
-    .tl-feat input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: transform .15s; }
-    .tl-feat input:checked { background: var(--tl-maroon); }
-    .tl-feat input:checked::after { transform: translateX(12px); }
-
-    /* grid */
-    .tl-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; align-items: stretch; }
-    @media (max-width: 1000px) { .tl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    @media (max-width: 640px) { .tl-grid { grid-template-columns: 1fr; } }
-
-    .tl-card { --wash: #fff; position: relative; display: flex; flex-direction: column; min-width: 0; background: #fff; border: 1px solid var(--tl-line); border-radius: 8px; overflow: hidden; color: inherit; text-decoration: none; transition: transform .15s ease, background-color .15s ease, border-color .15s ease; }
-    .tl-card[hidden] { display: none; }
-    .tl-card:hover { transform: translateY(-2px); background: #F7F7F5; border-color: #D1D5DB; }
-    .tl-card:focus-visible { outline: 2px solid var(--tl-maroon); outline-offset: 2px; }
-    .tl-card.no-img { background: color-mix(in srgb, var(--wash) 50%, #fff); }
-    .tl-card.no-img:hover { background: color-mix(in srgb, var(--wash) 65%, #fff); }
-    .tl-cover { height: 170px; border-bottom: 1px solid var(--tl-line); background: #EFEFED; overflow: hidden; }
-    .tl-cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
-    .tl-side { display: flex; flex-direction: column; flex: 1; min-width: 0; }
-    .tl-body { flex: 1; padding: 14px 16px 10px; min-width: 0; }
-    .tl-pill { display: inline-block; margin-bottom: 8px; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 600; line-height: 18px; background: var(--bg); color: var(--fg); }
-    .tl-title { font-family: var(--font-head); font-size: 18px; line-height: 1.3; font-weight: 700; color: var(--tl-ink); margin: 0 0 6px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-    .tl-excerpt { margin: 0; font-size: 14px; line-height: 1.5; color: var(--tl-muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-    .tl-quote { margin: 6px 0 0; font-family: var(--font-head); font-size: 17px; line-height: 1.5; color: var(--fg); font-style: italic; display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-line; }
-    .tl-quote::before { content: "\201C"; display: block; font-size: 44px; line-height: .8; font-style: normal; opacity: .55; margin-bottom: 2px; }
-    .tl-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 16px 14px; font-size: 13px; color: var(--tl-muted); }
-    .tl-by { display: inline-flex; align-items: center; gap: 8px; min-width: 0; color: #374151; font-weight: 500; }
-    .tl-by span.nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .tl-av { flex: 0 0 auto; width: 24px; height: 24px; border-radius: 50%; background: var(--bg); color: var(--fg); display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; overflow: hidden; }
-    .tl-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .tl-meta { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-    .tl-ok { display: inline-flex; align-items: center; gap: 5px; color: #1E6034; font-weight: 500; }
-    .tl-ok::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #22C55E; }
-
-    /* featured top story: 2 columns, cover left, text right */
-    .tl-card.tl-featured { grid-column: span 2; flex-direction: row; }
-    .tl-featured .tl-cover { flex: 0 0 56%; height: auto; aspect-ratio: 16 / 9; border-bottom: 0; border-right: 1px solid var(--tl-line); }
-    .tl-featured .tl-body { padding: 20px 22px 8px; }
-    .tl-featured .tl-title { font-size: 26px; -webkit-line-clamp: 3; }
-    .tl-featured .tl-excerpt { font-size: 15px; -webkit-line-clamp: 3; }
-    .tl-featured .tl-foot { padding: 10px 22px 18px; }
-    .tl-featured.no-img .tl-quote { font-size: 20px; }
-    @media (max-width: 1000px) and (min-width: 641px) { .tl-featured .tl-cover { flex-basis: 50%; } }
-    @media (max-width: 640px) { .tl-card.tl-featured { grid-column: auto; flex-direction: column; } .tl-featured .tl-cover { flex: none; width: 100%; border-right: 0; border-bottom: 1px solid var(--tl-line); } }
-
-    /* list view: compact rows */
-    .tl-grid.is-list { grid-template-columns: 1fr; gap: 0; border: 1px solid var(--tl-line); border-radius: 8px; background: #fff; overflow: hidden; }
-    .is-list .tl-card, .is-list .tl-card.no-img { flex-direction: row; align-items: center; border: 0; border-bottom: 1px solid var(--tl-line); border-radius: 0; background: #fff; }
-    .is-list .tl-card:last-child { border-bottom: 0; }
-    .is-list .tl-card:hover { transform: none; background: #F7F7F5; }
-    .is-list .tl-cover, .is-list .tl-excerpt, .is-list .tl-quote { display: none; }
-    .is-list .tl-side { flex-direction: row; align-items: center; }
-    .is-list .tl-body { display: flex; align-items: center; gap: 14px; padding: 10px 16px; }
-    .is-list .tl-pill { margin: 0; flex: 0 0 82px; text-align: center; }
-    .is-list .tl-title { margin: 0; font-size: 16px; -webkit-line-clamp: 1; }
-    .is-list .tl-foot { padding: 10px 16px; gap: 24px; }
-    .is-list .tl-by { width: 170px; }
-    @media (max-width: 700px) { .is-list .tl-foot .tl-ok { display: none; } .is-list .tl-by { width: auto; } }
-
-    /* board view: one column per category */
-    .tl-grid.is-board { display: flex; align-items: flex-start; gap: 16px; overflow-x: auto; padding-bottom: 8px; }
-    .tl-col { flex: 0 0 300px; min-width: 0; }
-    .tl-col-head { display: flex; align-items: center; gap: 8px; padding: 0 2px 10px; font-size: 13px; color: var(--tl-muted); font-variant-numeric: tabular-nums; }
-    .tl-col-cards { display: flex; flex-direction: column; gap: 12px; }
-
-    .tl-empty { display: none; padding: 48px 0; text-align: center; color: var(--tl-muted); }
-    .tl-empty b { display: block; font-family: var(--font-head); font-size: 20px; color: var(--tl-ink); margin-bottom: 4px; }
-    .tl-empty button { margin-top: 10px; padding: 6px 12px; border: 1px solid var(--tl-line); border-radius: 6px; background: #fff; font: inherit; font-size: 13px; cursor: pointer; }
-    @media (prefers-reduced-motion: reduce) { .tl-card, .tl-search input { transition: none; } .tl-card:hover { transform: none; } }
-
-    /* ---------- phone-only controls: hidden on desktop; the sheet's wrappers vanish so the desktop toolbar is exactly as before ---------- */
-    .tl-sheet, .tl-sheet-body { display: contents; }
-    .tl-sheet-head, .tl-sheet-foot, .tl-sheet-feat, .tl-filter-btn, .tl-sheet-bk { display: none; }
-
-    /* ---------- phones (< 768px) ---------- */
-    @media (max-width: 767px) {
-        .tl { padding-bottom: 76px; }
-        .tl-band { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; row-gap: 12px; align-items: center; padding: 16px 0 0; margin-bottom: 16px; }
-        .tl-band .tl-bar { display: contents; }
-        .tl-bar > .tl-group { display: contents; }
-
-        /* heading on the left, icon-only view switcher on the right */
-        .tl-head { grid-column: 1; grid-row: 1; margin: 0; min-width: 0; gap: 10px; }
-        .tl-head svg { width: 24px; height: 24px; }
-        .tl-head h1 { font-size: 26px; }
-        .tl-bar > .tl-group:first-child { display: inline-flex; flex-wrap: nowrap; gap: 0; grid-column: 2; grid-row: 1; padding: 3px; background: #EBE8E1; border-radius: 10px; }
-        .tl-view { width: 36px; height: 32px; padding: 0; gap: 0; justify-content: center; font-size: 0; border-radius: 8px; color: #6B6460; }
-        .tl-view svg { width: 18px; height: 18px; }
-        .tl-view:hover { background: transparent; }
-        .tl-view[aria-selected="true"] { background: #fff; color: var(--tl-maroon); box-shadow: 0 1px 2px rgba(0, 0, 0, .14); }
-
-        /* search + Filters on one 44px row */
-        .tl-search { grid-column: 1; grid-row: 2; width: 100%; }
-        .tl-search input, .tl-search input:focus { width: 100%; height: 44px; padding: 0 12px 0 40px; border-radius: 10px; font-size: 16px; }
-        .tl-search svg { left: 14px; width: 17px; height: 17px; }
-        .tl-filter-btn { display: inline-flex; position: relative; grid-column: 2; grid-row: 2; align-items: center; gap: 8px; height: 44px; padding: 0 16px; border: 1px solid var(--tl-line); border-radius: 10px; background: #fff; color: var(--tl-ink); font: 600 14px var(--font-body); cursor: pointer; }
-        .tl-filter-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-        .tl-dot { display: none; position: absolute; top: 7px; right: 7px; width: 8px; height: 8px; border-radius: 50%; background: var(--tl-maroon); }
-        .tl-filter-btn[data-active] .tl-dot { display: block; }
-
-        /* category tabs: swipeable, no scrollbar, 16px breathing room at the right edge */
-        .tl-band .tl-cats { grid-column: 1 / -1; grid-row: 3; flex-wrap: nowrap; margin: 0 -16px; padding: 0; }
-        .tl-tabs { width: 100%; overflow-x: auto; white-space: nowrap; padding-left: 16px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
-        .tl-tabs::-webkit-scrollbar { display: none; }
-        .tl-tabs::after { content: ""; flex: 0 0 16px; }
-        .tl-tab { flex: none; padding: 12px 12px 10px; }
-
-        /* New Output becomes a floating button (below the menu drawer) */
-        .tl-band .tl-new { position: fixed; right: 16px; bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 30; height: 48px; margin: 0; padding: 0 20px; border-radius: 999px; font-size: 15px; box-shadow: 0 6px 18px rgba(107, 15, 26, .35); }
-
-        /* Filters bottom sheet: sort, author, featured toggle */
-        .tl-sheet-bk { display: block; position: fixed; inset: 0; z-index: 39; background: rgba(20, 20, 20, .5); opacity: 0; visibility: hidden; transition: opacity .2s ease, visibility 0s linear .2s; }
-        .tl-sheet-bk.open { opacity: 1; visibility: visible; transition-delay: 0s; }
-        .tl-sheet { display: flex; flex-direction: column; position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; max-height: 80vh; background: #fff; border-radius: 20px 20px 0 0; box-shadow: 0 -10px 30px rgba(0, 0, 0, .2); padding-bottom: env(safe-area-inset-bottom); transform: translateY(105%); visibility: hidden; transition: transform .28s cubic-bezier(.32, .72, 0, 1), visibility 0s linear .28s; }
-        .tl-sheet.open { transform: none; visibility: visible; transition-delay: 0s; }
-        .tl-sheet-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px 6px; }
-        .tl-sheet-head b { font-family: var(--font-head); font-size: 20px; }
-        .tl-sheet-x { width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 50%; background: #F3F1EC; color: var(--tl-ink); cursor: pointer; }
-        .tl-sheet-x svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
-        .tl-sheet-body { display: flex; flex-direction: column; gap: 12px; padding: 8px 20px 12px; overflow-y: auto; }
-        .tl-sheet .tl-ghost { width: 100%; height: 46px; padding: 0 34px 0 14px; border: 1px solid var(--tl-line); border-radius: 10px; background-color: #fff; color: var(--tl-ink); font-size: 16px; background-position: right 14px center; }
-        .tl-sheet-feat { display: flex; }
-        .tl-sheet-feat .tl-feat { display: flex; flex-direction: row-reverse; justify-content: space-between; width: 100%; height: 46px; margin: 0; padding: 0 14px; border: 1px solid var(--tl-line); border-radius: 10px; font-size: 15px; color: var(--tl-ink); }
-        .tl-sheet-foot { display: block; padding: 4px 20px 16px; }
-        .tl-sheet-done { width: 100%; height: 48px; border: 0; border-radius: 12px; background: var(--tl-maroon); color: #fff; font: 600 15px var(--font-body); cursor: pointer; }
-
-        .tl-cover { height: 190px; }
-        .tl::after { margin-top: 32px; font-size: 10px; letter-spacing: .06em; }
-        .tl-grid.is-board .tl-col { flex-basis: 82vw; }
-        .is-list .tl-foot { padding: 10px 12px; gap: 10px; }
-        .is-list .tl-body { padding: 10px 12px; gap: 10px; }
-        .is-list .tl-pill { flex-basis: 70px; }
-        .is-list .tl-meta { display: none; }
-    }
-</style>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/timeline.css') }}">
 
 <div class="tl">
+    {# ---------- header row (search, section filter and + New Output are moved in here on wide screens) ---------- #}
+    <div class="tl-topbar">
+        <nav class="tl-crumb" aria-label="Breadcrumb"><span>Timeline</span><span aria-hidden="true">/</span><b>Editorial Overview</b></nav>
+        <div class="tl-top-slot" id="tl-top-slot">
+            <select class="tl-ghost tl-sec" id="tl-sec" aria-label="Filter by section">
+                <option value="">All Sections</option>
+                {% for c in categories %}<option value="{{ c }}">{{ c }}</option>{% endfor %}
+            </select>
+        </div>
+    </div>
+
+    {% if show_metrics %}
+    {# ---------- metrics: Adviser and Editor-in-Chief only ---------- #}
+    <section class="tl-bento" aria-label="Editorial overview">
+        <article class="bn bn-hero">
+            <div class="bn-hero-head">
+                <h2>Publication Output</h2>
+                <select class="bn-sel" id="bn-range" aria-label="Timeframe">
+                    <option value="month" selected>This Month</option>
+                    <option value="week">This Week</option>
+                    <option value="30">Last 30 Days</option>
+                </select>
+            </div>
+            <div class="bn-hero-body">
+                <div class="bn-chart" id="bn-chart" role="img" aria-label="Articles published per weekday">
+                    <div class="bn-chart-empty" id="bn-chart-empty">No stories were published in this period.</div>
+                </div>
+                <div class="bn-kpis">
+                    <div class="bn-kpi">
+                        <div class="bn-kpi-row"><span class="bn-k">Total published</span><span class="bn-pill" id="k-pub-pill">&mdash;</span></div>
+                        <div class="bn-kpi-v"><span id="k-pub">0</span><small id="k-pub-u">Articles</small></div>
+                    </div>
+                    <div class="bn-kpi">
+                        <div class="bn-kpi-row"><span class="bn-k">Avg. turnaround time</span><span class="bn-pill" id="k-tat-pill">&mdash;</span></div>
+                        <div class="bn-kpi-v"><span id="k-tat">&mdash;</span><small>hrs</small></div>
+                    </div>
+                </div>
+            </div>
+        </article>
+
+        <article class="bn bn-read">
+            <div class="bn-read-head">
+                <div><h2>Readership Reach</h2><p class="bn-sub">Top campus stories by reads.</p></div>
+                <span class="bn-views">{{ ('%.1fK'|format(stats.views / 1000)) if stats.views >= 1000 else stats.views }} <small>Views</small></span>
+            </div>
+            {% if top_posts and top_posts[0].views %}
+            {% set mx = top_posts[0].views %}
+            <ul class="bn-top">
+                {% for p in top_posts if p.views %}
+                <li><a href="{{ url_for('view_post', post_id=p.id) }}" style="--fg: {{ CAT[p.cat][1] }}">
+                    <div class="bn-top-row"><span>{{ p.title }}</span><span>{{ p.views }}</span></div>
+                    <div class="bn-meter"><i style="width: {{ (p.views * 100 / mx)|round|int }}%"></i></div>
+                </a></li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p class="bn-empty">No reads yet. Views are counted when students open a story on the public site.</p>
+            {% endif %}
+            <div class="bn-react">{{ stats.reactions }} heart{{ '' if stats.reactions == 1 else 's' }} from readers so far</div>
+        </article>
+
+        <article class="bn bn-sched">
+            <div class="bn-sched-head">
+                <div><h2>Schedule of Deadlines</h2><p class="bn-sub">Open tasks, earliest due first.</p></div>
+                {% if stats.deadlines %}<span class="bn-sched-n">{{ stats.deadlines|length }} upcoming</span>{% endif %}
+            </div>
+            {% if stats.deadlines %}
+            <ul class="bn-dl">
+                {% for d in stats.deadlines %}
+                <li>
+                    <span class="bn-dl-date"><b>{{ d.day }}</b><span>{{ d.mon }}</span></span>
+                    <span class="bn-dl-main">
+                        <span class="bn-dl-title">{{ d.title }}</span>
+                        <span class="bn-dl-sub">{{ d.who }}{% if d.time %} &middot; {{ d.time }}{% endif %} &middot; {{ d.cat }}</span>
+                    </span>
+                    {% if d.days < 0 %}<span class="bn-dl-tag late">Overdue</span>
+                    {% elif d.days == 0 %}<span class="bn-dl-tag soon">Today</span>
+                    {% elif d.days == 1 %}<span class="bn-dl-tag soon">Tomorrow</span>
+                    {% else %}<span class="bn-dl-tag">In {{ d.days }} days</span>{% endif %}
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p class="bn-empty">No open deadlines. Tasks you assign with a due date appear here.</p>
+            {% endif %}
+            <a class="bn-more" href="{{ url_for('assigned_tasks') }}">View all assigned tasks &rarr;</a>
+        </article>
+    </section>
+    {% endif %}
+
+    {# ---------- timeline feed ---------- #}
     <div class="tl-band">
     <div class="tl-head">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg>
-        <h1>Timeline</h1>
+        <h1><span class="m-only">Timeline</span><span class="d-only">Timeline Feed</span></h1>
     </div>
 
     <div class="tl-bar">
@@ -207,7 +119,7 @@
             <button type="button" class="tl-view" role="tab" data-view="board" aria-label="Board view" title="Board view" aria-selected="false"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="5" height="18" rx="1"/><rect x="10" y="3" width="5" height="12" rx="1"/><rect x="17" y="3" width="4" height="15" rx="1"/></svg>Board View</button>
             <button type="button" class="tl-view" role="tab" data-view="list" aria-label="List view" title="List view" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>List View</button>
         </div>
-        <div class="tl-group">
+        <div class="tl-group" id="tl-group2">
             <div class="tl-sheet-bk" id="tl-sheet-bk"></div>
             <div class="tl-sheet" id="tl-sheet" role="dialog" aria-modal="true" aria-label="Filters">
             <div class="tl-sheet-head"><b>Filters</b><button type="button" class="tl-sheet-x" id="tl-sheet-x" aria-label="Close filters"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -225,10 +137,11 @@
             </div>
             <div class="tl-sheet-foot"><button type="button" class="tl-sheet-done" id="tl-sheet-done">Show stories</button></div>
             </div>
+            <label class="tl-feat"><input type="checkbox" id="tl-feat" checked> Featured top story</label>
             <label class="tl-search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
                 <input type="search" id="tl-q" placeholder="Search" aria-label="Search stories"></label>
             <button type="button" class="tl-filter-btn" id="tl-filter-btn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filters<i class="tl-dot"></i></button>
-            {% if session.role in WORKERS %}<a class="tl-new" href="{{ url_for('create') }}">+ New Output</a>{% endif %}
+            {% if session.role in WORKERS %}<a class="tl-new" id="tl-new" href="{{ url_for('create') }}">+ New Output</a>{% endif %}
         </div>
     </div>
 
@@ -239,9 +152,7 @@
             <button type="button" class="tl-tab" role="tab" data-cat="{{ c }}" aria-selected="false">{{ c }} <span class="n">(<span data-count="{{ c }}">0</span>)</span></button>
             {% endfor %}
         </div>
-        <label class="tl-feat"><input type="checkbox" id="tl-feat" checked> Featured top story</label>
     </div>
-
     </div>
 
     <div class="tl-grid" id="tl-grid">
@@ -251,14 +162,14 @@
         <a class="tl-card {{ 'has-img' if img else 'no-img' }}" href="{{ url_for('view_post', post_id=p.id) }}"
             style="--bg: {{ c[0] }}; --fg: {{ c[1] }}; --wash: {{ c[0] }};"
             data-cat="{{ p.cat }}" data-author="{{ (p.author or '')|lower }}" data-title="{{ p.title|lower }}"
-            data-ts="{{ p.shown_at.timestamp()|int }}" data-search="{{ p.search }}">
+            data-ts="{{ p.shown_at.timestamp()|int }}" data-at="{{ p.shown_at.strftime('%Y-%m-%dT%H:%M:%S') }}" data-tat="{{ p.tat }}" data-search="{{ p.search }}">
             {% if img %}<div class="tl-cover"><img src="{{ url_for('uploads', filename=img) }}" alt="" loading="lazy"></div>{% endif %}
             <div class="tl-side">
                 <div class="tl-body">
-                    <span class="tl-pill">{{ p.cat }}</span>
+                    <div class="tl-top"><span class="tl-pill">{{ p.cat }}</span><span class="tl-status">Approved</span></div>
                     <h3 class="tl-title">{{ p.title }}</h3>
                     {% if img %}
-                    <p class="tl-excerpt">{{ p.excerpt }}</p>
+                    <p class="tl-excerpt">{{ p.excerpt_long }}</p>
                     {% else %}
                     <p class="tl-quote">{{ p.quote }}</p>
                     {% endif %}
@@ -266,9 +177,9 @@
                 <div class="tl-foot">
                     <span class="tl-by">
                         <span class="tl-av">{% if p.pic %}<img src="{{ p.pic }}" alt="" referrerpolicy="no-referrer">{% else %}{{ (p.author or '?')[:1]|upper }}{% endif %}</span>
-                        <span class="nm">{{ p.author or 'Unknown' }}</span>
+                        <span class="tl-who"><span class="nm">{{ p.author or 'Unknown' }}</span><span class="tl-when">{{ p.shown_at.strftime('%b %d, %Y • %I:%M %p').replace(' 0', ' ') }}</span></span>
                     </span>
-                    <span class="tl-meta"><span title="Approved">{{ p.shown_at.strftime('%b %d, %Y, %I:%M %p').replace(' 0', ' ') }}</span><span class="tl-ok">Approved</span></span>
+                    <span class="tl-cta">View Article &rarr;</span>
                 </div>
             </div>
         </a>
@@ -290,6 +201,7 @@
     try { st.view = localStorage.getItem('cd_tl_view') || 'gallery'; st.feat = localStorage.getItem('cd_tl_feat') !== '0'; } catch (e) { }
     if (['gallery', 'board', 'list'].indexOf(st.view) < 0) st.view = 'gallery';
     var featBox = document.getElementById('tl-feat'); featBox.checked = st.feat;
+    var secSel = document.getElementById('tl-sec'), q = document.getElementById('tl-q');
 
     function matches(c, ignoreCat) {
         if (!ignoreCat && st.cat && c.dataset.cat !== st.cat) return false;
@@ -298,7 +210,6 @@
         return true;
     }
     function apply() {
-        // counts on the category tabs follow the author filter and the search
         var counts = {}, total = 0;
         cards.forEach(function (c) { if (matches(c, true)) { counts[c.dataset.cat] = (counts[c.dataset.cat] || 0) + 1; total++; } });
         document.querySelectorAll('[data-count]').forEach(function (s) {
@@ -306,6 +217,7 @@
         });
         document.querySelectorAll('.tl-tab').forEach(function (t) { t.setAttribute('aria-selected', t.dataset.cat === st.cat ? 'true' : 'false'); });
         document.querySelectorAll('.tl-view').forEach(function (t) { t.setAttribute('aria-selected', t.dataset.view === st.view ? 'true' : 'false'); });
+        secSel.value = st.cat;
         var fb = document.getElementById('tl-filter-btn');
         if (fb) { if (st.author || st.sort !== 'new' || !st.feat) fb.setAttribute('data-active', ''); else fb.removeAttribute('data-active'); }
 
@@ -314,7 +226,6 @@
             if (st.sort === 'az') return a.dataset.title.localeCompare(b.dataset.title);
             var d = (+a.dataset.ts) - (+b.dataset.ts); return st.sort === 'old' ? d : -d;
         });
-        // reset: every card back in the grid, no board columns
         [].slice.call(grid.querySelectorAll('.tl-col')).forEach(function (col) { col.remove(); });
         cards.forEach(function (c) { c.classList.remove('tl-featured'); c.hidden = true; grid.appendChild(c); });
         grid.classList.toggle('is-list', st.view === 'list');
@@ -342,12 +253,12 @@
     }
 
     document.querySelectorAll('.tl-tab').forEach(function (t) { t.addEventListener('click', function () { st.cat = t.dataset.cat; apply(); }); });
+    secSel.addEventListener('change', function () { st.cat = secSel.value; apply(); });
     document.querySelectorAll('.tl-view').forEach(function (t) {
         t.addEventListener('click', function () { st.view = t.dataset.view; try { localStorage.setItem('cd_tl_view', st.view); } catch (e) { } apply(); });
     });
     document.getElementById('tl-sort').addEventListener('change', function () { st.sort = this.value; apply(); });
     document.getElementById('tl-author').addEventListener('change', function () { st.author = this.value; apply(); });
-    var q = document.getElementById('tl-q');
     q.addEventListener('input', function () { st.q = q.value.trim().toLowerCase(); apply(); });
     featBox.addEventListener('change', function () { st.feat = featBox.checked; try { localStorage.setItem('cd_tl_feat', st.feat ? '1' : '0'); } catch (e) { } apply(); });
     var clear = document.getElementById('tl-clear');
@@ -357,21 +268,93 @@
     document.addEventListener('keydown', function (e) {
         if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); q.focus(); }
     });
-    // phones: the Featured toggle lives inside the Filters sheet; on wider screens it goes back beside the tabs
+
+    // Phones: the Featured toggle lives inside the Filters sheet. Wide screens: Featured stays in the feed toolbar,
+    // while Search and + New Output move up into the page header row.
     var featLabel = featBox.parentNode, featHome = featLabel.parentNode, featSlot = document.getElementById('tl-sheet-feat');
+    var searchEl = document.querySelector('.tl-search'), filterBtn = document.getElementById('tl-filter-btn'), newBtn = document.getElementById('tl-new');
+    var topSlot = document.getElementById('tl-top-slot');
     var mq = window.matchMedia('(max-width: 767px)');
-    function placeFeat() { (mq.matches ? featSlot : featHome).appendChild(featLabel); if (!mq.matches) closeSheet(); }
     var sheet = document.getElementById('tl-sheet'), sheetBk = document.getElementById('tl-sheet-bk');
     function openSheet() { sheet.classList.add('open'); sheetBk.classList.add('open'); }
     function closeSheet() { sheet.classList.remove('open'); sheetBk.classList.remove('open'); }
-    document.getElementById('tl-filter-btn').addEventListener('click', openSheet);
+    function place() {
+        if (mq.matches) {
+            featSlot.appendChild(featLabel);
+            featHome.insertBefore(searchEl, filterBtn);
+            if (newBtn) featHome.appendChild(newBtn);
+        } else {
+            featHome.insertBefore(featLabel, filterBtn);
+            topSlot.insertBefore(searchEl, secSel);
+            if (newBtn) topSlot.appendChild(newBtn);
+            closeSheet();
+        }
+    }
+    filterBtn.addEventListener('click', openSheet);
     document.getElementById('tl-sheet-x').addEventListener('click', closeSheet);
     document.getElementById('tl-sheet-done').addEventListener('click', closeSheet);
     sheetBk.addEventListener('click', closeSheet);
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeSheet(); });
-    if (mq.addEventListener) mq.addEventListener('change', placeFeat); else mq.addListener(placeFeat);
-    placeFeat();
+    if (mq.addEventListener) mq.addEventListener('change', place); else mq.addListener(place);
+    place();
     apply();
+
+    // ================= metrics: Publication Output (Adviser / Editor-in-Chief only) =================
+    var rangeSel = document.getElementById('bn-range');
+    if (!rangeSel) return;
+    var DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    function at(c) { return new Date(c.dataset.at).getTime() / 1000; }
+    function range(kind) {
+        var n = new Date(), s, e, ps;
+        if (kind === 'week') {
+            s = new Date(n.getFullYear(), n.getMonth(), n.getDate() - ((n.getDay() + 6) % 7));
+            e = new Date(s); e.setDate(e.getDate() + 7); ps = new Date(s); ps.setDate(ps.getDate() - 7);
+        } else if (kind === 'month') {
+            s = new Date(n.getFullYear(), n.getMonth(), 1); e = new Date(n.getFullYear(), n.getMonth() + 1, 1); ps = new Date(n.getFullYear(), n.getMonth() - 1, 1);
+        } else {
+            e = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1); s = new Date(e); s.setDate(s.getDate() - 30); ps = new Date(s); ps.setDate(ps.getDate() - 30);
+        }
+        return { s: s / 1000, e: e / 1000, ps: ps / 1000 };
+    }
+    function within(a, b) { return cards.filter(function (c) { var t = at(c); return t >= a && t < b; }); }
+    function avg(list) {
+        var v = list.map(function (c) { return parseFloat(c.dataset.tat); }).filter(function (x) { return !isNaN(x); });
+        return v.length ? v.reduce(function (a, b) { return a + b; }, 0) / v.length : null;
+    }
+    function pill(id, cur, prev, lowerIsBetter) {
+        var el = document.getElementById(id); el.className = 'bn-pill';
+        if (cur === null || prev === null || prev === 0) { el.textContent = (cur !== null && prev === 0 && cur > 0 && !lowerIsBetter) ? 'New' : '—'; return; }
+        var p = Math.round((cur - prev) / prev * 100);
+        el.textContent = (p > 0 ? '+' : '') + p + '%';
+        if (p !== 0) el.className += ((p < 0) === !!lowerIsBetter) ? ' good' : ' bad';
+    }
+    function renderHero() {
+        var r = range(rangeSel.value);
+        var cur = within(r.s, r.e), prev = within(r.ps, r.s);
+        var by = [0, 0, 0, 0, 0, 0, 0];
+        cur.forEach(function (c) { by[(new Date(at(c) * 1000).getDay() + 6) % 7]++; });
+        var max = Math.max.apply(null, by), peak = max > 0 ? by.indexOf(max) : -1;
+        var chart = document.getElementById('bn-chart');
+        [].slice.call(chart.querySelectorAll('.bn-bar')).forEach(function (b) { b.remove(); });
+        document.getElementById('bn-chart-empty').style.display = cur.length ? 'none' : 'grid';
+        by.forEach(function (v, i) {
+            var b = document.createElement('div'); b.className = 'bn-bar' + (v === 0 ? ' zero' : '') + (i === peak ? ' peak' : '');
+            var col = document.createElement('div'); col.className = 'col';
+            col.style.height = (v === 0 ? 14 : Math.max(16, v / max * 100)) + '%';
+            col.title = v + (v === 1 ? ' story' : ' stories');
+            var l = document.createElement('span'); l.className = 'lbl'; l.textContent = DAYS[i];
+            if (i === peak) { var t = document.createElement('em'); t.className = 'bn-tip'; t.style.fontStyle = 'normal'; t.textContent = v + (v === 1 ? ' story' : ' stories'); b.appendChild(t); }
+            b.appendChild(col); b.appendChild(l); chart.appendChild(b);
+        });
+        document.getElementById('k-pub').textContent = cur.length;
+        document.getElementById('k-pub-u').textContent = cur.length === 1 ? 'Article' : 'Articles';
+        pill('k-pub-pill', cur.length, prev.length, false);
+        var a = avg(cur), pa = avg(prev);
+        document.getElementById('k-tat').textContent = a === null ? '—' : a.toFixed(1);
+        pill('k-tat-pill', a, pa, true);
+    }
+    rangeSel.addEventListener('change', renderHero);
+    renderHero();
 })();
 </script>
 {% endblock %}

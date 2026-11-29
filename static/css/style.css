@@ -47,6 +47,7 @@
     --radius-card: 18px;
     --radius-row: 14px;
     --radius-field: 12px;
+    --radius-btn: 12px;      /* one corner radius for every button */
     --font-head: 'Playfair Display', serif;
     --font-body: 'Inter', sans-serif;
 }
@@ -124,7 +125,7 @@ body.landing {
 
 .pill {
     text-decoration: none;
-    border-radius: 999px;
+    border-radius: var(--radius-btn);
     padding: 14px 38px;
     font-size: 15px;
     font-weight: 500;
@@ -203,7 +204,7 @@ body.landing {
     width: 100%;
     padding: 14px;
     border: none;
-    border-radius: 999px;
+    border-radius: var(--radius-btn);
     background: var(--grad-maroon);
     color: var(--white);
     cursor: pointer;
@@ -291,7 +292,7 @@ input[readonly] {
 .btn {
     display: inline-block;
     text-decoration: none;
-    border-radius: 999px;
+    border-radius: var(--radius-btn);
     padding: 10px 22px;
     cursor: pointer;
     font: inherit;
@@ -1195,7 +1196,7 @@ body.admin-page {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    border-radius: 6px;
+    border-radius: var(--radius-btn);
     font-size: 14px;
     font-weight: 500;
     line-height: 20px;
@@ -2079,7 +2080,7 @@ body.apv-page {
     align-items: center;
     justify-content: center;
     border: 1px solid transparent;
-    border-radius: 6px;
+    border-radius: var(--radius-btn);
     padding: 8px 14px;
     font: inherit;
     font-size: 14px;

@@ -6,7 +6,7 @@
 .el-hd { position: sticky; top: 0; z-index: 35; height: 48px; display: flex; align-items: center; gap: 12px; padding: 0 24px; background: #F5F3EE; border-bottom: 1px solid #E2E0D8; font-size: 13px; }
 .el-hd .crumb { color: var(--mute); }
 .el-hd .sp { flex: 1; }
-.el-btn { display: inline-flex; align-items: center; height: 30px; padding: 0 14px; border-radius: var(--r); font: 500 13px 'Inter', sans-serif; text-decoration: none; cursor: pointer; white-space: nowrap; }
+.el-btn { display: inline-flex; align-items: center; height: 30px; padding: 0 14px; border-radius: 12px; font: 500 13px 'Inter', sans-serif; text-decoration: none; cursor: pointer; white-space: nowrap; }
 .el-btn.solid { background: var(--acc); color: #fff; border: 1px solid var(--acc); }
 .el-btn.solid:hover { background: #580c15; }
 .el-btn.ghost { background: var(--bg); color: var(--ink); border: 1px solid var(--line); }
@@ -51,11 +51,11 @@
 .el-fb { margin-top: 6px; padding: 6px 10px; border-left: 2px solid var(--acc); background: var(--soft); font-size: 13px; color: #55534F; }
 .el-side { display: flex; align-items: center; gap: 8px; justify-self: end; }
 .el-time { min-width: 64px; text-align: right; font-size: 12px; color: var(--mute); font-variant-numeric: tabular-nums; }
-.el-act { padding: 4px 10px; border: 1px solid var(--line); border-radius: var(--r); background: var(--bg); color: var(--ink); font: 500 12.5px 'Inter', sans-serif; text-decoration: none; cursor: pointer; }
+.el-act { padding: 4px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--ink); font: 500 12.5px 'Inter', sans-serif; text-decoration: none; cursor: pointer; }
 .el-act:hover { background: #F3F3F1; }
 .el-act.go { border-color: var(--acc); color: var(--acc); }
 .el-act.go:hover { background: #F7ECEE; }
-.el-del { width: 28px; height: 28px; display: inline-grid; place-items: center; border: 1px solid var(--line); border-radius: var(--r); background: var(--bg); color: var(--mute); cursor: pointer; }
+.el-del { width: 28px; height: 28px; display: inline-grid; place-items: center; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--mute); cursor: pointer; }
 .el-del:hover { color: #9B1C1C; border-color: #E4C4C4; background: #FBF1F1; }
 .el-del svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .el form { margin: 0; display: inline-flex; }
