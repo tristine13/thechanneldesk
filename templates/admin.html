@@ -6,6 +6,24 @@
 {% set in_review = post_counts.get('pending', 0) + post_counts.get('with_eic', 0) + post_counts.get('with_adviser', 0) %}
 {% set role_filters = [('editor_in_chief', 'Editor-in-Chief'), ('news_editor', 'News Editor'), ('adviser', 'Adviser'), ('staff', 'Staff')] %}
 
+<style>
+    /* two-step position picker: department, then that department's positions */
+    .pos-pair { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .pos-pair { gap: 12px; }
+    .pos-pair .adm-sel { flex: 0 0 auto; min-width: 190px; }
+    .pos-pair .adm-sel select { width: 100%; }
+    .adm-table .pos-pair { flex-wrap: nowrap; }
+    .adm-table td:nth-child(2) { min-width: 440px; padding-right: 28px; }
+    .pos-pair select:disabled { color: #9CA3AF; }
+    /* same look as the System Role dropdown: 1px warm border, 6px corners, chevron inside the box */
+    .adm .pos-pair .adm-sel { position: relative; display: block; flex: 0 0 auto; min-width: 200px; padding: 0; border: 0; background: none; }
+    .adm .pos-pair .adm-sel::before, .adm .pos-pair .adm-sel::after { display: none; content: none; }
+    .adm .pos-pair .adm-sel select { -webkit-appearance: none; appearance: none; display: block; width: 100%; margin: 0; padding: 10px 38px 10px 14px; border: 1px solid #E5E2DC; border-radius: 6px; background-color: #fff; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23666' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; background-size: 12px 12px; color: #141414; font: inherit; font-size: 14px; line-height: 20px; text-overflow: ellipsis; cursor: pointer; box-shadow: none; outline: 0; }
+    .adm .pos-pair .adm-sel select:hover { border-color: #B9B4AA; }
+    .adm .pos-pair .adm-sel select:focus, .adm .pos-pair .adm-sel select:focus-visible { border-color: #7A1C1C; box-shadow: none; outline: 0; }
+    .adm .pos-pair .adm-sel select:disabled { cursor: not-allowed; background-color: #fff; color: #9CA3AF; opacity: 1; }
+</style>
+
 <div class="adm">
 
     <div class="adm-top">
@@ -65,12 +83,10 @@
             <div class="adm-controls">
                 <form method="POST" action="{{ url_for('admin_verify', reg_id=p.reg_id) }}" class="adm-controls">
                     {{ csrf() }}
-                    <span class="adm-sel">
-                        <select name="position" aria-label="Position for {{ p.name }}">
-                            {% if p.position and p.position not in positions %}<option value="" selected>{{ p.position }}</option>{% endif %}
-                            {% for dept, items in position_groups %}<optgroup label="{{ dept }}">{% for it in items %}<option value="{{ it }}" {{ 'selected' if it == p.position }}>{{ it }}</option>{% endfor %}</optgroup>{% endfor %}
-                        </select>
-                    </span>
+                    <div class="pos-pair" data-current="{{ p.position or '' }}">
+                        <span class="adm-sel"><select class="pos-dept" aria-label="Department for {{ p.name }}"></select></span>
+                        <span class="adm-sel"><select class="pos-pos" name="position" aria-label="Position for {{ p.name }}"></select></span>
+                    </div>
                     <span class="adm-sel">
                         <select name="role" aria-label="Role for {{ p.name }}">
                             {% for r, _ in approve_roles %}<option value="{{ r }}" {{ 'selected' if r == 'staff' }}>{{ ROLE_LABELS[r] }}</option>{% endfor %}
@@ -146,12 +162,10 @@
                                 {% else %}
                                 <form method="POST" action="{{ url_for('admin_position', reg_id=m.reg_id) }}">
                                     {{ csrf() }}
-                                    <span class="adm-sel adm-sel-quiet">
-                                        <select name="position" aria-label="Position for {{ m.name }}" onchange="this.form.submit()">
-                                            {% if not m.position or m.position not in positions %}<option value="" disabled selected>{{ m.position or 'Select a position' }}</option>{% endif %}
-                                            {% for dept, items in position_groups %}<optgroup label="{{ dept }}">{% for it in items %}<option value="{{ it }}" {{ 'selected' if it == m.position }}>{{ it }}</option>{% endfor %}</optgroup>{% endfor %}
-                                        </select>
-                                    </span>
+                                    <div class="pos-pair" data-current="{{ m.position or '' }}" data-submit="1">
+                                        <span class="adm-sel adm-sel-quiet"><select class="pos-dept" aria-label="Department for {{ m.name }}"></select></span>
+                                        <span class="adm-sel adm-sel-quiet"><select class="pos-pos" name="position" aria-label="Position for {{ m.name }}"></select></span>
+                                    </div>
                                 </form>
                                 {% endif %}
                             </td>
@@ -320,6 +334,29 @@
             var d = document.getElementById('role-dd');
             if (d && d.classList.contains('open')) { d.classList.remove('open'); d.querySelector('.adm-dd-btn').setAttribute('aria-expanded', 'false'); return; }
             if (drawer && drawer.classList.contains('open')) closeDrawer();
+        });
+
+        // department -> position pickers (pending approvals and the members table)
+        var posGroups = {{ position_groups|tojson }};
+        document.querySelectorAll('.pos-pair').forEach(function (pair) {
+            var dSel = pair.querySelector('.pos-dept'), pSel = pair.querySelector('.pos-pos');
+            var cur = pair.getAttribute('data-current') || '';
+            var curGroup = posGroups.filter(function (g) { return g[1].indexOf(cur) > -1; })[0];
+            dSel.add(new Option('Department', ''));
+            posGroups.forEach(function (g) { dSel.add(new Option(g[0], g[0], false, !!curGroup && g[0] === curGroup[0])); });
+            function fill(deptName, keep) {
+                var g = posGroups.filter(function (x) { return x[0] === deptName; })[0];
+                pSel.innerHTML = '';
+                if (!g) { var o = new Option(cur || 'Select a department first', ''); o.disabled = true; o.selected = true; pSel.add(o); pSel.disabled = true; return; }
+                pSel.add(new Option('Select a position', ''));
+                g[1].forEach(function (p) { pSel.add(new Option(p, p, false, p === keep)); });
+                pSel.disabled = false;
+            }
+            fill(curGroup ? curGroup[0] : '', cur);
+            dSel.addEventListener('change', function () { fill(dSel.value, ''); if (!pSel.disabled) pSel.focus(); });
+            pSel.addEventListener('change', function () {
+                if (pair.getAttribute('data-submit') && pSel.value) pair.closest('form').submit();
+            });
         });
 
         // create-drawer pickers (the drawer exists for the Admin only)
