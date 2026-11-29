@@ -9,13 +9,14 @@
 <div class="adm">
 
     <div class="adm-top">
-        <h1 class="adm-title">Admin Panel</h1>
+        <h1 class="adm-title">{{ 'Admin Panel' if is_admin else 'Member Accounts' }}</h1>
         <div class="adm-top-actions">
             <a class="adm-link" href="{{ url_for('review_queue') }}">Approvals Dashboard ↗</a>
-            <button type="button" class="adm-btn adm-btn-primary" data-drawer-open>+ Create Member Account</button>
+            {% if is_admin %}<button type="button" class="adm-btn adm-btn-primary" data-drawer-open>+ Create Member Account</button>{% endif %}
         </div>
     </div>
 
+    {% if is_admin %}
     <section class="adm-sec" aria-labelledby="h-overview">
         <h2 id="h-overview" class="adm-h2">System Overview</h2>
         <div class="adm-kpi">
@@ -45,6 +46,7 @@
             </div>
         </div>
     </section>
+    {% endif %}
 
     <section class="adm-sec" aria-labelledby="h-pending">
         <div class="adm-sechead">
@@ -64,16 +66,24 @@
                 <form method="POST" action="{{ url_for('admin_verify', reg_id=p.reg_id) }}" class="adm-controls">
                     {{ csrf() }}
                     <span class="adm-sel">
+                        <select name="position" aria-label="Position for {{ p.name }}">
+                            {% if p.position and p.position not in positions %}<option value="" selected>{{ p.position }}</option>{% endif %}
+                            {% for dept, items in position_groups %}<optgroup label="{{ dept }}">{% for it in items %}<option value="{{ it }}" {{ 'selected' if it == p.position }}>{{ it }}</option>{% endfor %}</optgroup>{% endfor %}
+                        </select>
+                    </span>
+                    <span class="adm-sel">
                         <select name="role" aria-label="Role for {{ p.name }}">
-                            {% for r, _ in role_cards %}<option value="{{ r }}" {{ 'selected' if r == 'staff' }}>{{ ROLE_LABELS[r] }}</option>{% endfor %}
+                            {% for r, _ in approve_roles %}<option value="{{ r }}" {{ 'selected' if r == 'staff' }}>{{ ROLE_LABELS[r] }}</option>{% endfor %}
                         </select>
                     </span>
                     <button class="adm-btn adm-btn-primary">Approve</button>
                 </form>
+                {% if is_admin %}
                 <form method="POST" action="{{ url_for('admin_delete', reg_id=p.reg_id) }}"
                     onsubmit="return confirm('Decline {{ p.name|e }}? They will be emailed.')">
                     {{ csrf() }}<button class="adm-btn adm-btn-ghost">Decline</button>
                 </form>
+                {% endif %}
             </div>
         </div>
         {% else %}
@@ -115,7 +125,7 @@
                             <th scope="col">Member</th>
                             <th scope="col">Beat / Position</th>
                             <th scope="col">System Role</th>
-                            <th scope="col" class="adm-right">Actions</th>
+                            {% if is_admin %}<th scope="col" class="adm-right">Actions</th>{% endif %}
                         </tr>
                     </thead>
                     <tbody id="adm-rows">
@@ -131,8 +141,23 @@
                                     </div>
                                 </div>
                             </td>
-                            <td>{% if m.position %}<span class="adm-pill">{{ m.position }}</span>{% else %}<span class="adm-dash">–</span>{% endif %}</td>
                             <td>
+                                {% if m.role == 'adviser' %}<span class="adm-pill">{{ m.position or 'Adviser' }}</span>
+                                {% else %}
+                                <form method="POST" action="{{ url_for('admin_position', reg_id=m.reg_id) }}">
+                                    {{ csrf() }}
+                                    <span class="adm-sel adm-sel-quiet">
+                                        <select name="position" aria-label="Position for {{ m.name }}" onchange="this.form.submit()">
+                                            {% if not m.position or m.position not in positions %}<option value="" disabled selected>{{ m.position or 'Select a position' }}</option>{% endif %}
+                                            {% for dept, items in position_groups %}<optgroup label="{{ dept }}">{% for it in items %}<option value="{{ it }}" {{ 'selected' if it == m.position }}>{{ it }}</option>{% endfor %}</optgroup>{% endfor %}
+                                        </select>
+                                    </span>
+                                </form>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if not is_admin %}<span class="adm-pill">{{ ROLE_LABELS.get(m.role, m.role) }}</span>
+                                {% else %}
                                 <form method="POST" action="{{ url_for('admin_role', user_id=m.user_id) }}">
                                     {{ csrf() }}
                                     <span class="adm-sel adm-sel-quiet">
@@ -143,13 +168,16 @@
                                         </select>
                                     </span>
                                 </form>
+                                {% endif %}
                             </td>
+                            {% if is_admin %}
                             <td class="adm-right">
                                 <form method="POST" action="{{ url_for('admin_delete', reg_id=m.reg_id) }}"
                                     onsubmit="return confirm('Remove {{ m.name|e }}? Their posts will be deleted too.')">
                                     {{ csrf() }}<button class="adm-rm">Remove</button>
                                 </form>
                             </td>
+                            {% endif %}
                         </tr>
                         {% endfor %}
                     </tbody>
@@ -160,7 +188,8 @@
     </section>
 </div>
 
-{# ---------------- slide-over: Create Member Account ---------------- #}
+{# ---------------- slide-over: Create Member Account (Admin only) ---------------- #}
+{% if is_admin %}
 <div class="adm-drawer {{ 'open' if open_drawer }}" id="adm-drawer" aria-hidden="{{ 'false' if open_drawer else 'true' }}">
     <div class="adm-backdrop" data-drawer-close></div>
     <aside class="adm-panel" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
@@ -266,6 +295,7 @@
         </form>
     </aside>
 </div>
+{% endif %}
 
 <script>
     (function () {
@@ -289,9 +319,11 @@
             if (e.key !== 'Escape') return;
             var d = document.getElementById('role-dd');
             if (d && d.classList.contains('open')) { d.classList.remove('open'); d.querySelector('.adm-dd-btn').setAttribute('aria-expanded', 'false'); return; }
-            if (drawer.classList.contains('open')) closeDrawer();
+            if (drawer && drawer.classList.contains('open')) closeDrawer();
         });
 
+        // create-drawer pickers (the drawer exists for the Admin only)
+        if (drawer) (function () {
         // two-step position pick: department first, then that department's positions
         var groups = {{ position_groups|tojson }};
         var deptSel = document.getElementById('f-dept'), posSel = document.getElementById('f-pos');
@@ -321,6 +353,8 @@
                 ddBtn.focus();
             });
         });
+
+        })();
 
         // members: search + role filter (client-side)
         var q = document.getElementById('adm-q'), sel = document.getElementById('adm-filter');

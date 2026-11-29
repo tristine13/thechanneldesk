@@ -1,0 +1,20 @@
+/* Skeleton loading screen (YouTube style): grey placeholder blocks with a soft shimmer,
+   shown while the next page loads. Shared by the staff app and the student site. */
+.sk-overlay { position: fixed; z-index: 9999; right: 0; bottom: 0; overflow: hidden; padding: 28px 32px; background: #FBFBFA; opacity: 0; transition: opacity .12s ease; pointer-events: all; cursor: progress; }
+.sk-overlay.on { opacity: 1; }
+.sk-in { max-width: 1120px; margin: 0 auto; }
+.sk-b { display: block; border-radius: 8px; background: #E9E9E7; background-image: linear-gradient(90deg, #E9E9E7 0, #F5F5F3 40%, #E9E9E7 80%); background-size: 220% 100%; animation: sk-shimmer 1.3s linear infinite; }
+.sk-title { width: min(320px, 60%); height: 30px; margin-bottom: 12px; }
+.sk-sub { width: min(480px, 80%); height: 14px; margin-bottom: 26px; }
+.sk-tabs { display: flex; gap: 10px; margin-bottom: 26px; overflow: hidden; }
+.sk-tabs .sk-b { flex: none; width: 84px; height: 32px; border-radius: 12px; }
+.sk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 22px 18px; }
+.sk-card .sk-img { width: 100%; aspect-ratio: 16 / 10; border-radius: 12px; margin-bottom: 12px; }
+.sk-row { display: flex; gap: 10px; align-items: flex-start; }
+.sk-av { flex: none; width: 34px; height: 34px; border-radius: 50%; }
+.sk-lines { flex: 1; min-width: 0; }
+.sk-line { height: 13px; margin-bottom: 8px; }
+.sk-line.w1 { width: 92%; } .sk-line.w2 { width: 70%; } .sk-line.w3 { width: 45%; height: 11px; }
+@keyframes sk-shimmer { from { background-position: 120% 0; } to { background-position: -120% 0; } }
+@media (max-width: 700px) { .sk-overlay { padding: 20px 16px; } .sk-grid { grid-template-columns: 1fr; } .sk-card:nth-child(n+4) { display: none; } }
+@media (prefers-reduced-motion: reduce) { .sk-b { animation: none; } .sk-overlay { transition: none; } }

@@ -663,9 +663,10 @@ def register():
                              f"<p>Hi {escape(name)}, thanks for registering as <b>{escape(position)}</b>. "
                              "An admin will review your account. You'll get another email as soon as "
                              "it's approved.</p>"))
-        notify_role(ADMIN, f"New registration awaiting approval: {name} ({position})",
-                    "general", None, subject="New registration awaiting approval",
-                    kind="registration")
+        for approver in (ADMIN, EIC, ADVISER):          # everyone who can approve accounts is told
+            notify_role(approver, f"New registration awaiting approval: {name} ({position})",
+                        "general", None, subject="New registration awaiting approval",
+                        kind="registration")
         flash("Registered! Check your email. An admin must approve you before you can sign in.", "info")
         return redirect(url_for("index"))
 
@@ -1695,16 +1696,20 @@ def admin_context(**extra):
                    query("SELECT status, COUNT(*) AS n FROM posts GROUP BY status")}
     task_counts = {r["status"]: r["n"] for r in
                    query("SELECT status, COUNT(*) AS n FROM tasks GROUP BY status")}
+    is_admin = session.get("role") == ADMIN
+    # the Adviser and Editor-in-Chief can approve new accounts as Staff or Editor only
+    approve_roles = ROLE_CARDS if is_admin else [rc for rc in ROLE_CARDS if rc[0] in (STAFF, NEWS_EDITOR)]
     ctx = dict(pending=pending, members=members, post_counts=post_counts,
+               is_admin=is_admin, approve_roles=approve_roles,
                task_counts=task_counts, role_cards=ROLE_CARDS,
-               position_groups=POSITION_GROUPS, domain=INSTITUTION_DOMAIN,
+               position_groups=POSITION_GROUPS, positions=POSITIONS, domain=INSTITUTION_DOMAIN,
                form={}, errors={}, open_drawer=False)
     ctx.update(extra)
     return ctx
 
 
 @app.route("/admin")
-@roles_required(ADMIN)
+@roles_required(ADMIN, ADVISER, EIC)
 def admin():
     return render_template("admin.html", **admin_context())
 
@@ -1758,7 +1763,7 @@ def admin_create():
 
 
 @app.route("/admin/verify/<int:reg_id>", methods=["POST"])
-@roles_required(ADMIN)
+@roles_required(ADMIN, ADVISER, EIC)
 def admin_verify(reg_id):
     reg = query("SELECT * FROM registrations WHERE id=%s", (reg_id,), one=True)
     if not reg:
@@ -1766,7 +1771,12 @@ def admin_verify(reg_id):
     role = request.form.get("role", STAFF)
     if role not in ASSIGNABLE_ROLES:
         role = STAFF
+    if session.get("role") != ADMIN and role not in (STAFF, NEWS_EDITOR):
+        role = STAFF                           # Adviser / Editor-in-Chief can't hand out higher roles
     execute("UPDATE registrations SET is_verified=1 WHERE id=%s", (reg_id,))
+    new_pos = " ".join(request.form.get("position", "").split())
+    if new_pos in POSITIONS and new_pos != reg["position"]:      # approver may fix the beat / position
+        execute("UPDATE registrations SET position=%s WHERE id=%s", (new_pos, reg_id))
     if role == ADVISER:
         execute("UPDATE registrations SET position='Adviser' WHERE id=%s", (reg_id,))
     user = query("SELECT id, role FROM users WHERE email=%s", (reg["email"],), one=True)
@@ -1782,6 +1792,31 @@ def admin_verify(reg_id):
            "general", None, subject="Your registration was approved", kind="role",
            from_user=session["user_id"])
     flash(f"{reg['name']} approved as {ROLE_LABELS[role]}.", "info")
+    return redirect(url_for("admin"))
+
+
+@app.route("/admin/position/<int:reg_id>", methods=["POST"])
+@roles_required(ADMIN, ADVISER, EIC)
+def admin_position(reg_id):
+    """Admin, Adviser and Editor-in-Chief can edit a member's Editorial Beat / Position."""
+    reg = query("SELECT r.id, r.name, r.email, r.position, u.id AS user_id, u.role "
+                "FROM registrations r LEFT JOIN users u ON u.email = r.email WHERE r.id=%s",
+                (reg_id,), one=True)
+    if not reg or reg["role"] == ADMIN:
+        abort(404)
+    position = " ".join(request.form.get("position", "").split())
+    if position not in POSITIONS:
+        flash("Pick a position from the list.", "error")
+        return redirect(url_for("admin"))
+    if reg["role"] == ADVISER:
+        flash("The Adviser's position is always Adviser.", "info")
+        return redirect(url_for("admin"))
+    if position != reg["position"]:
+        execute("UPDATE registrations SET position=%s WHERE id=%s", (position, reg_id))
+        if reg["user_id"]:
+            notify(reg["user_id"], f"Your editorial beat / position is now {position}.", "general", None,
+                   subject="Your position was updated", kind="role", from_user=session["user_id"])
+    flash(f"{reg['name']}'s position is now {position}.", "info")
     return redirect(url_for("admin"))
 
 
