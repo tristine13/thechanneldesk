@@ -66,6 +66,7 @@
     </section>
     {% endif %}
 
+    {% if can_approve %}
     <section class="adm-sec" aria-labelledby="h-pending">
         <div class="adm-sechead">
             <h2 id="h-pending" class="adm-h2">Pending Approvals</h2>
@@ -94,18 +95,17 @@
                     </span>
                     <button class="adm-btn adm-btn-primary">Approve</button>
                 </form>
-                {% if is_admin %}
-                <form method="POST" action="{{ url_for('admin_delete', reg_id=p.reg_id) }}"
-                    onsubmit="return confirm('Decline {{ p.name|e }}? They will be emailed.')">
-                    {{ csrf() }}<button class="adm-btn adm-btn-ghost">Decline</button>
+                <form method="POST" action="{{ url_for('admin_reject', reg_id=p.reg_id) }}"
+                    onsubmit="return confirm('Reject {{ p.name|e }}? Their registration will be removed and they will be emailed.')">
+                    {{ csrf() }}<button class="adm-btn adm-btn-ghost" style="color:#9B1C1C">Reject</button>
                 </form>
-                {% endif %}
             </div>
         </div>
         {% else %}
         <div class="adm-empty">No accounts are waiting for approval.</div>
         {% endfor %}
     </section>
+    {% endif %}
 
     <section class="adm-sec" aria-labelledby="h-members">
         <div class="adm-sechead">

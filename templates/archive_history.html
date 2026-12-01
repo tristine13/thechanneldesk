@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}Archive history{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/editorial-lists.css') }}">
+{% set TAGS = CAT_COLORS %}
+
+<div class="el">
+    <div class="el-wrap">
+        <div class="el-band">
+            <h1 class="el-title">Archive history</h1>
+            <p class="el-ex" style="margin:4px 0 14px">Every time an approved work was archived or restored, newest first.</p>
+
+            <div class="el-bar">
+                <div class="el-tabs" role="tablist">
+                    <button type="button" class="el-tab active" data-tab="all">All<span class="n">{{ events|length }}</span></button>
+                    <button type="button" class="el-tab" data-tab="archived">Archived<span class="n">{{ counts.archived }}</span></button>
+                    <button type="button" class="el-tab" data-tab="restored">Restored<span class="n">{{ counts.restored }}</span></button>
+                </div>
+                <input class="el-search" type="search" id="el-q" placeholder="Search by title or person" aria-label="Search">
+            </div>
+        </div>
+
+        <p class="el-ex" style="margin:12px 4px">{{ counts.now }} work{{ 's' if counts.now != 1 }} currently in the archive.</p>
+
+        <div class="el-group">
+        {% for e in events %}
+        <div class="el-row" data-group="{{ e.action }}" data-q="{{ ((e.title or '') ~ ' ' ~ (e.who or ''))|lower }}">
+            <div>
+                {% if e.live_id %}<a class="el-name" href="{{ url_for('view_post', post_id=e.live_id) }}">{{ e.title or 'Untitled' }}</a>
+                {% else %}<span class="el-name">{{ e.title or 'Untitled' }} <span class="el-ex">(deleted)</span></span>{% endif %}
+                <div class="el-meta">
+                    <span>{{ 'Archived' if e.action == 'archived' else 'Restored' }} by {{ e.who or 'unknown (before history was kept)' }}{% if e.role_label %} &middot; {{ e.role_label }}{% endif %}</span>
+                    <span title="{{ e.created_at.strftime('%b %d, %Y %I:%M %p') }}">{{ e.created_at.strftime('%b %d, %Y, %I:%M %p').replace(' 0', ' ') }}</span>
+                </div>
+            </div>
+            <div class="el-side">
+                <span class="el-pill {{ 'p-draft' if e.action == 'archived' else 'p-approved' }}">{{ 'Archived' if e.action == 'archived' else 'Restored' }}</span>
+                {% if e.can_restore %}
+                <form method="POST" action="{{ url_for('unarchive_work', post_id=e.post_id) }}">
+                    {{ csrf() }}<button class="el-act">Restore</button>
+                </form>
+                {% endif %}
+                <span class="el-time" title="{{ e.created_at.strftime('%b %d, %Y %I:%M %p') }}">{{ e.created_at|ago }}</span>
+            </div>
+        </div>
+        {% endfor %}
+        </div>
+
+        {% if not events %}<div class="el-empty"><p>Nothing has been archived yet.</p></div>{% endif %}
+        <div class="el-empty" id="el-none" hidden><p>Nothing matches.</p></div>
+    </div>
+</div>
+
+<script>
+(function () {
+    var tabs = document.querySelectorAll('[data-tab]'), q = document.getElementById('el-q'), none = document.getElementById('el-none'), kind = 'all';
+    function apply() {
+        var term = q.value.trim().toLowerCase(), shown = 0;
+        document.querySelectorAll('.el-row').forEach(function (el) {
+            var ok = (kind === 'all' || el.dataset.group === kind) && (!term || el.dataset.q.indexOf(term) >= 0);
+            el.hidden = !ok; if (ok) shown++;
+        });
+        none.hidden = shown > 0 || !document.querySelector('.el-row');
+    }
+    tabs.forEach(function (t) { t.addEventListener('click', function () { tabs.forEach(function (o) { o.classList.toggle('active', o === t); }); kind = t.dataset.tab; apply(); }); });
+    q.addEventListener('input', apply);
+})();
+</script>
+{% endblock %}

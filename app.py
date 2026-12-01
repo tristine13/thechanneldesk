@@ -1100,6 +1100,7 @@ def archive_work(post_id):
         flash("Only approved works can be archived.", "error")
     else:
         execute("UPDATE posts SET archived_at = NOW() WHERE id = %s", (post_id,))
+        log_archive(post_id, post["title"], "archived")
         flash(f"Archived “{post['title']}”. It no longer shows on the Timeline or the student site.", "info")
     return redirect(url_for("review_queue"))
 
@@ -1114,8 +1115,71 @@ def unarchive_work(post_id):
         abort(404)
     if _post_cols_ready:
         execute("UPDATE posts SET archived_at = NULL WHERE id = %s", (post_id,))
+        log_archive(post_id, post["title"], "restored")
         flash(f"Restored “{post['title']}”. It is published again.", "info")
     return redirect(url_for("review_queue"))
+
+
+# ---- archive history: who archived or restored which work, and when ----
+_archive_log_ready = False
+
+
+def ensure_archive_log():
+    global _archive_log_ready
+    if _archive_log_ready:
+        return
+    execute("CREATE TABLE IF NOT EXISTS archive_history ("
+            "id INT AUTO_INCREMENT PRIMARY KEY, post_id INT NOT NULL, action VARCHAR(12) NOT NULL, "
+            "user_id INT NULL, user_role VARCHAR(32) NULL, title VARCHAR(255) NULL, "
+            "created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, "
+            "KEY idx_ah_post (post_id), KEY idx_ah_created (created_at))")
+    _archive_log_ready = True
+
+
+def log_archive(post_id, title, action):
+    """Record an archive / restore. Never lets a logging problem undo the archive itself."""
+    try:
+        ensure_archive_log()
+        execute("INSERT INTO archive_history (post_id, action, user_id, user_role, title) VALUES (%s,%s,%s,%s,%s)",
+                (post_id, action, session.get("user_id"), session.get("role"), (title or "")[:255]))
+    except Exception as exc:
+        print(f"[channeldesk] archive history not recorded: {exc}")
+
+
+@app.route("/archive/history")
+@roles_required(ADVISER, EIC, ADMIN)
+def archive_history():
+    ensure_post_columns()
+    events = []
+    try:
+        ensure_archive_log()
+        events = query(
+            "SELECT h.id, h.post_id, h.action, h.created_at, h.user_role, COALESCE(p.title, h.title) AS title, "
+            "COALESCE(r.name, u.name, u.email) AS who, p.id AS live_id, p.archived_at "
+            "FROM archive_history h LEFT JOIN users u ON u.id = h.user_id "
+            "LEFT JOIN registrations r ON r.email = u.email LEFT JOIN posts p ON p.id = h.post_id "
+            "ORDER BY h.created_at DESC, h.id DESC LIMIT 500")
+    except Exception as exc:
+        print(f"[channeldesk] archive history unavailable: {exc}")
+    current = {}
+    if _post_cols_ready:
+        current = {r["id"]: r for r in query("SELECT id, title, archived_at FROM posts WHERE archived_at IS NOT NULL")}
+    logged = {e["post_id"] for e in events if e["action"] == "archived"}
+    for pid, r in current.items():             # works archived before the history existed
+        if pid not in logged:
+            events.append({"id": 0, "post_id": pid, "action": "archived", "created_at": r["archived_at"],
+                           "user_role": None, "title": r["title"], "who": None, "live_id": pid,
+                           "archived_at": r["archived_at"]})
+    events.sort(key=lambda e: (e["created_at"], e["id"]), reverse=True)
+    seen = set()
+    for e in events:                           # only the newest event of a work still in the archive offers Restore
+        e["can_restore"] = e["post_id"] in current and e["post_id"] not in seen and e["action"] == "archived"
+        seen.add(e["post_id"])
+        e["role_label"] = ROLE_LABELS.get(e["user_role"], "") if e["user_role"] else ""
+    counts = {"now": len(current),
+              "archived": sum(1 for e in events if e["action"] == "archived"),
+              "restored": sum(1 for e in events if e["action"] == "restored")}
+    return render_template("archive_history.html", events=events, counts=counts)
 
 @app.route("/post/<int:post_id>")
 @login_required
@@ -1679,6 +1743,8 @@ ROLE_CARDS = [
     (EIC, "Second-stage reviewer. Also assigns tasks and posts announcements."),
     (ADVISER, "Final approver before publishing. Also assigns tasks and posts announcements."),
 ]
+# who may approve or reject accounts under Pending Approvals: the Admin only
+ACCOUNT_APPROVERS = (ADMIN,)
 # position choices come from roles.POSITION_GROUPS (grouped by department)
 INSTITUTION_DOMAIN = "@fbc.ph.education"
 
@@ -1697,10 +1763,13 @@ def admin_context(**extra):
     task_counts = {r["status"]: r["n"] for r in
                    query("SELECT status, COUNT(*) AS n FROM tasks GROUP BY status")}
     is_admin = session.get("role") == ADMIN
-    # the Adviser and Editor-in-Chief can approve new accounts as Staff or Editor only
+    # only the Admin approves or rejects new accounts
+    can_approve = session.get("role") in ACCOUNT_APPROVERS
     approve_roles = ROLE_CARDS if is_admin else [rc for rc in ROLE_CARDS if rc[0] in (STAFF, NEWS_EDITOR)]
+    if not can_approve:
+        pending = []
     ctx = dict(pending=pending, members=members, post_counts=post_counts,
-               is_admin=is_admin, approve_roles=approve_roles,
+               is_admin=is_admin, can_approve=can_approve, approve_roles=approve_roles,
                task_counts=task_counts, role_cards=ROLE_CARDS,
                position_groups=POSITION_GROUPS, positions=POSITIONS, domain=INSTITUTION_DOMAIN,
                form={}, errors={}, open_drawer=False)
@@ -1763,7 +1832,7 @@ def admin_create():
 
 
 @app.route("/admin/verify/<int:reg_id>", methods=["POST"])
-@roles_required(ADMIN, ADVISER, EIC)
+@roles_required(*ACCOUNT_APPROVERS)
 def admin_verify(reg_id):
     reg = query("SELECT * FROM registrations WHERE id=%s", (reg_id,), one=True)
     if not reg:
@@ -1772,7 +1841,7 @@ def admin_verify(reg_id):
     if role not in ASSIGNABLE_ROLES:
         role = STAFF
     if session.get("role") != ADMIN and role not in (STAFF, NEWS_EDITOR):
-        role = STAFF                           # Adviser / Editor-in-Chief can't hand out higher roles
+        role = STAFF                           # the Adviser can't hand out higher roles
     execute("UPDATE registrations SET is_verified=1 WHERE id=%s", (reg_id,))
     new_pos = " ".join(request.form.get("position", "").split())
     if new_pos in POSITIONS and new_pos != reg["position"]:      # approver may fix the beat / position
@@ -1836,6 +1905,33 @@ def admin_role(user_id):
     notify(user_id, f"Your role is now {ROLE_LABELS[role]}.", "general", None,
            subject="Your role was updated", kind="role", from_user=session["user_id"])
     flash("Role updated.", "info")
+    return redirect(url_for("admin"))
+
+
+@app.route("/admin/reject/<int:reg_id>", methods=["POST"])
+@roles_required(*ACCOUNT_APPROVERS)
+def admin_reject(reg_id):
+    """Reject a registration that is waiting under Pending Approvals. The person is emailed."""
+    reg = query("SELECT * FROM registrations WHERE id=%s", (reg_id,), one=True)
+    if not reg:
+        abort(404)
+    if reg["is_verified"]:
+        flash("That account is already approved. Use Remove in the Members Directory.", "error")
+        return redirect(url_for("admin"))
+    user = query("SELECT role FROM users WHERE email=%s", (reg["email"],), one=True)
+    if reg["email"] == session["email"] or (user and user["role"] == ADMIN):
+        flash("Admin accounts can't be rejected here.", "error")
+        return redirect(url_for("admin"))
+    try:
+        send_mail(reg["email"], "Your registration was not approved",
+                  email_html("Registration not approved",
+                             f"<p>Hi {escape(reg['name'])}, your registration to The Channel Desk "
+                             "was not approved. Please contact your adviser or the admin.</p>"))
+    except Exception as exc:                  # a mail problem must not stop the rejection
+        print(f"[channeldesk] rejection email failed: {exc}")
+    execute("DELETE FROM users WHERE email=%s", (reg["email"],))
+    execute("DELETE FROM registrations WHERE id=%s", (reg_id,))
+    flash(f"{reg['name']}'s registration was rejected.", "info")
     return redirect(url_for("admin"))
 
 
